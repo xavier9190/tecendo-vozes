@@ -1,10 +1,11 @@
-import rawAutorizacoes from "../../../data/autorizacoes.json";
-import rawLocais from "../../../data/locais.json";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import {
   toLocaisGeoJson,
-  validatePlacesDataset,
+  validatePlaceFiles,
   type LocaisGeoJson,
   type Local,
+  type PlaceFileEntry,
 } from "./schema";
 
 let cachedData: {
@@ -12,27 +13,78 @@ let cachedData: {
   geojson: LocaisGeoJson;
 } | null = null;
 
+function readDefaultPlaceFiles(): { ok: true; entries: PlaceFileEntry[] } | { ok: false; errors: string[] } {
+  const dirPath = path.join(process.cwd(), "data", "locais");
+  let fileNames: string[];
+  try {
+    fileNames = readdirSync(dirPath, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".json"))
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      errors: [`Não foi possível listar os locais em "${dirPath}": ${reason}`],
+    };
+  }
+
+  const entries: PlaceFileEntry[] = [];
+  const readErrors: string[] = [];
+
+  for (const fileName of fileNames) {
+    const filePath = path.join(process.cwd(), "data", "locais", fileName);
+    try {
+      const content = readFileSync(filePath, "utf8");
+      entries.push({
+        fileName,
+        data: JSON.parse(content) as unknown,
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      readErrors.push(
+        `Não foi possível ler ou interpretar "${fileName}" (${filePath}): ${reason}`,
+      );
+    }
+  }
+
+  if (readErrors.length > 0) {
+    return { ok: false, errors: readErrors };
+  }
+
+  return { ok: true, entries };
+}
+
 function loadValidatedDataset(): {
   locais: Local[];
   geojson: LocaisGeoJson;
 } {
-  if (cachedData) {
+  const isProduction = process.env.NODE_ENV === "production";
+  if (isProduction && cachedData) {
     return cachedData;
   }
 
-  const result = validatePlacesDataset(rawLocais, rawAutorizacoes);
+  const filesResult = readDefaultPlaceFiles();
+  const result = filesResult.ok
+    ? validatePlaceFiles(filesResult.entries)
+    : filesResult;
+
   if (!result.ok) {
     throw new Error(
       `Falha na validação LGPD/Schema dos dados de locais:\n- ${result.errors.join("\n- ")}`,
     );
   }
 
-  cachedData = {
+  const dataset = {
     locais: result.locais,
-    geojson: toLocaisGeoJson(result.locais),
+    geojson: result.geojson ?? toLocaisGeoJson(result.locais),
   };
 
-  return cachedData;
+  if (isProduction) {
+    cachedData = dataset;
+  }
+
+  return dataset;
 }
 
 export function getLocais(): Local[] {

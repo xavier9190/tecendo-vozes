@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  extractYoutubeVideoId,
+  LocalFileSchema,
+  validatePlaceFiles,
   validatePlacesDataset,
   type Autorizacao,
   type Local,
@@ -249,6 +252,89 @@ describe("validatePlacesDataset — paridade estrita com GeoJSON", () => {
     expect(propDrift.ok).toBe(false);
     if (!propDrift.ok) {
       expect(propDrift.errors.join(" ")).toMatch(/propriedades|nome/i);
+    }
+  });
+});
+
+describe("validatePlaceFiles e normalização de YouTube (1 JSON por local)", () => {
+  function makeValidPlaceFile(overrides: Record<string, unknown> = {}) {
+    const { localId: _ignored, ...autorizacao } = makeValidAutorizacao();
+    void _ignored;
+    return {
+      ...makeValidLocal(),
+      autorizacao,
+      ...overrides,
+    };
+  }
+
+  it("aprova arquivo válido, normaliza link completo do YouTube e omite autorizacao dos locais publicados", () => {
+    const result = validatePlaceFiles([
+      {
+        fileName: "ubs-centro-belo-jardim.json",
+        data: makeValidPlaceFile({
+          midia: {
+            fotos: [{ url: "https://exemplo.com/foto.jpg", alt: "Fachada da unidade" }],
+            youtubeUrl: "https://www.youtube.com/watch?v=g5MLMGfm0Qg&t=12s",
+          },
+        }),
+      },
+    ]);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.locais).toHaveLength(1);
+      const published = result.locais[0]!;
+      expect(published.midia?.youtubeVideoId).toBe("g5MLMGfm0Qg");
+      expect(published.midia?.fotos).toHaveLength(1);
+      expect("youtubeUrl" in (published.midia ?? {})).toBe(false);
+      expect("autorizacao" in published).toBe(false);
+      expect(result.autorizacoes[0]?.localId).toBe("ubs-centro-belo-jardim");
+    }
+  });
+
+  it("aceita ID direto ou URLs encurtadas/shorts/embed em extractYoutubeVideoId e rejeita inválidas", () => {
+    expect(extractYoutubeVideoId("g5MLMGfm0Qg")).toBe("g5MLMGfm0Qg");
+    expect(extractYoutubeVideoId("https://youtu.be/g5MLMGfm0Qg?si=abc")).toBe("g5MLMGfm0Qg");
+    expect(extractYoutubeVideoId("https://www.youtube.com/shorts/g5MLMGfm0Qg")).toBe("g5MLMGfm0Qg");
+    expect(extractYoutubeVideoId("https://www.youtube-nocookie.com/embed/g5MLMGfm0Qg")).toBe(
+      "g5MLMGfm0Qg",
+    );
+    expect(extractYoutubeVideoId("https://exemplo.com/video")).toBeNull();
+
+    const invalid = LocalFileSchema.safeParse(
+      makeValidPlaceFile({ midia: { youtubeUrl: "https://exemplo.com/invalido" } }),
+    );
+    expect(invalid.success).toBe(false);
+  });
+
+  it("rejeita divergência entre nome do arquivo e id, termo proibido e autorização revogada", () => {
+    const mismatch = validatePlaceFiles([
+      {
+        fileName: "nome-errado.json",
+        data: makeValidPlaceFile(),
+      },
+    ]);
+    expect(mismatch.ok).toBe(false);
+    if (!mismatch.ok) {
+      expect(mismatch.errors.join(" ")).toMatch(/nome-errado\.json|ubs-centro-belo-jardim\.json/);
+    }
+
+    const { localId: _ignored, ...revokedAuth } = makeValidAutorizacao({ status: "revogada" });
+    void _ignored;
+    const forbiddenAndRevoked = validatePlaceFiles([
+      {
+        fileName: "ubs-centro-belo-jardim.json",
+        data: makeValidPlaceFile({
+          nome: "Casa-Abrigo Teste",
+          autorizacao: revokedAuth,
+        }),
+      },
+    ]);
+    expect(forbiddenAndRevoked.ok).toBe(false);
+    if (!forbiddenAndRevoked.ok) {
+      const joined = forbiddenAndRevoked.errors.join(" ");
+      expect(joined).toMatch(/abrigo|proibid/i);
+      expect(joined).toMatch(/revogada/i);
     }
   });
 });

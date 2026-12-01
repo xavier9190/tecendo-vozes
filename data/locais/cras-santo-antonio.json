@@ -1,0 +1,30 @@
+{
+  "id": "cras-santo-antonio",
+  "nome": "CRAS Santo Antônio",
+  "categoria": "apoio-publico",
+  "descricaoCurta": "Atendimento socioassistencial, Cadastro Único (CadÚnico), encaminhamento a benefícios e ações comunitárias no bairro Santo Antônio.",
+  "descricaoCompleta": "Centro de Referência de Assistência Social do bairro Santo Antônio em Belo Jardim. Oferece atendimento social às famílias, inscrição e atualização do CadÚnico, orientação para acesso a programas sociais e atividades de fortalecimento de vínculos.",
+  "distrito": "Sede",
+  "endereco": "Rua Silvestre Pacheco Lins, 380, Santo Antônio, Belo Jardim - PE",
+  "coordinates": [
+    -36.4374901,
+    -8.33856
+  ],
+  "horarioFuncionamento": "Segunda a sexta, em horário comercial",
+  "telefone": "(81) 2153-1438",
+  "tags": [
+    "cras",
+    "cadunico",
+    "assistencia-social",
+    "santo-antonio"
+  ],
+  "verificado": true,
+  "dataVerificacao": "2026-11-30",
+  "autorizacao": {
+    "status": "ativa",
+    "responsavelNome": "Coordenação do CRAS Santo Antônio de Belo Jardim",
+    "dataConsentimento": "2026-11-30",
+    "termosVersao": "1.0",
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario e telefone"
+  }
+}

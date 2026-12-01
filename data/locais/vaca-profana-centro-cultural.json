@@ -1,0 +1,30 @@
+{
+  "id": "vaca-profana-centro-cultural",
+  "nome": "Vaca Profana — Centro Cultural",
+  "categoria": "arte-cultura",
+  "descricaoCurta": "Espaço de promoção da cultura popular, com foco no apoio, fortalecimento e cuidado às mulheres e ao meio ambiente.",
+  "descricaoCompleta": "Centro cultural dedicado à promoção da cultura popular em Belo Jardim, atuando também no apoio, fortalecimento e cuidado às mulheres, ao meio ambiente e a questões comunitárias.",
+  "distrito": "Sede",
+  "endereco": "Sede, Belo Jardim - PE",
+  "coordinates": [
+    -36.414723,
+    -8.330616
+  ],
+  "tags": [
+    "cultura-popular",
+    "centro-cultural",
+    "mulheres",
+    "meio-ambiente"
+  ],
+  "verificado": false,
+  "midia": {
+    "youtubeVideoId": "g5MLMGfm0Qg"
+  },
+  "autorizacao": {
+    "status": "ativa",
+    "responsavelNome": "Coordenação do Centro Cultural Vaca Profana",
+    "dataConsentimento": "2026-11-27",
+    "termosVersao": "1.0",
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas e midia"
+  }
+}

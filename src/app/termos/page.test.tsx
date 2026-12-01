@@ -45,7 +45,7 @@ describe("Termos de Uso (/termos)", () => {
     expect(main).toHaveTextContent(/190/);
     expect(main).toHaveTextContent(/192/);
 
-    expect(main).toHaveTextContent(/autorizacoes\.json/i);
+    expect(main).toHaveTextContent(/data\/locais\/\*\.json/i);
     expect(main).toHaveTextContent(/autorização lgpd/i);
     expect(main).toHaveTextContent(/abrigos|casas de acolhimento/i);
     expect(main).toHaveTextContent(/proibi|sigilos/i);

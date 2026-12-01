@@ -1,0 +1,30 @@
+{
+  "id": "delegacia-104-belo-jardim",
+  "nome": "Delegacia de Polícia — 104ª Circunscrição",
+  "categoria": "protecao-apoio",
+  "descricaoCurta": "Unidade da Polícia Civil em Belo Jardim para registro de boletins de ocorrência, solicitação de medidas protetivas e investigação criminal.",
+  "descricaoCompleta": "Delegacia de Polícia da 104ª Circunscrição (vinculada à 15ª Delegacia Seccional de Polícia Civil de Pernambuco). Realiza atendimento ao público, registro de ocorrências, inclusive casos de violência doméstica e contra a mulher, e encaminhamento de pedidos de medidas protetivas de urgência. Em emergências imediatas, acione a Polícia Militar pelo 190.",
+  "distrito": "Sede",
+  "endereco": "Av. Sebastião Rodrigues da Costa, s/n, São Pedro, Belo Jardim - PE",
+  "coordinates": [
+    -36.420071,
+    -8.3272107
+  ],
+  "horarioFuncionamento": "Segunda a sexta, em horário comercial (para urgências fora do expediente, acionar 190)",
+  "telefone": "(81) 3726-8929",
+  "tags": [
+    "policia-civil",
+    "boletim-de-ocorrencia",
+    "medida-protetiva",
+    "seguranca"
+  ],
+  "verificado": true,
+  "dataVerificacao": "2026-11-30",
+  "autorizacao": {
+    "status": "ativa",
+    "responsavelNome": "104ª Delegacia de Polícia Civil de Belo Jardim",
+    "dataConsentimento": "2026-11-30",
+    "termosVersao": "1.0",
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario e telefone"
+  }
+}

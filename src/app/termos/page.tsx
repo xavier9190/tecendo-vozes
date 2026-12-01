@@ -54,7 +54,7 @@ export default function TermosPage() {
           <li>
             <strong>Publicação somente com autorização LGPD ativa:</strong> nenhum espaço ou
             iniciativa é publicado no mapa sem consentimento formal válido registrado no controle
-            versionado (<code>autorizacoes.json</code>) e verificado automaticamente antes de cada
+            versionado (<code>data/locais/*.json</code>) e verificado automaticamente antes de cada
             publicação.
           </li>
           <li>

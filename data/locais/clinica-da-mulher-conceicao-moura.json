@@ -1,0 +1,30 @@
+{
+  "id": "clinica-da-mulher-conceicao-moura",
+  "nome": "Clínica da Mulher Conceição Moura",
+  "categoria": "saude",
+  "descricaoCurta": "Unidade municipal de saúde especializada no atendimento ginecológico, pré-natal, exames preventivos e cuidado integral à saúde da mulher.",
+  "descricaoCompleta": "Clínica Materno Infantil Conceição Moura (antiga Clínica da Mulher / Casa Rosa), unidade da rede municipal de saúde de Belo Jardim dedicada ao cuidado integral da mulher e materno-infantil, com consultas ginecológicas, acompanhamento pré-natal, exames preventivos e orientações em saúde reprodutiva.",
+  "distrito": "Sede",
+  "endereco": "Av. Cel. Geminiano Maciel, 511, Boa Vista, Belo Jardim - PE",
+  "coordinates": [
+    -36.4151906,
+    -8.3322517
+  ],
+  "horarioFuncionamento": "Segunda a sexta, 7h30 às 16h",
+  "telefone": "(81) 99455-5079",
+  "tags": [
+    "saude-da-mulher",
+    "ginecologia",
+    "pre-natal",
+    "exames-preventivos"
+  ],
+  "verificado": true,
+  "dataVerificacao": "2026-11-30",
+  "autorizacao": {
+    "status": "ativa",
+    "responsavelNome": "Secretaria Municipal de Saúde de Belo Jardim",
+    "dataConsentimento": "2026-11-30",
+    "termosVersao": "1.0",
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario e telefone"
+  }
+}

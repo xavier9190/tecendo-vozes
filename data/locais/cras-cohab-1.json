@@ -1,0 +1,30 @@
+{
+  "id": "cras-cohab-1",
+  "nome": "CRAS COHAB I",
+  "categoria": "apoio-publico",
+  "descricaoCurta": "Atendimento socioassistencial, atualização do Cadastro Único (CadÚnico), benefícios sociais e grupos de convivência no bairro COHAB I.",
+  "descricaoCompleta": "Centro de Referência de Assistência Social do bairro COHAB I em Belo Jardim. Porta de entrada da assistência social básica, oferece inscrição e atualização do CadÚnico, orientação sobre benefícios como Bolsa Família, acolhimento familiar e oficinas comunitárias.",
+  "distrito": "Sede",
+  "endereco": "Av. Cinquentenário, 33, COHAB I, Belo Jardim - PE",
+  "coordinates": [
+    -36.4109113,
+    -8.3396071
+  ],
+  "horarioFuncionamento": "Segunda a sexta, em horário comercial",
+  "telefone": "(81) 2153-3604",
+  "tags": [
+    "cras",
+    "cadunico",
+    "assistencia-social",
+    "beneficios-sociais"
+  ],
+  "verificado": true,
+  "dataVerificacao": "2026-11-30",
+  "autorizacao": {
+    "status": "ativa",
+    "responsavelNome": "Coordenação do CRAS COHAB I de Belo Jardim",
+    "dataConsentimento": "2026-11-30",
+    "termosVersao": "1.0",
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario e telefone"
+  }
+}

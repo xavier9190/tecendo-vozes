@@ -1,67 +1,62 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  validatePlacesDataset,
+  validatePlaceFiles,
+  type PlaceFileEntry,
   type ValidationResult,
 } from "../src/lib/data/schema";
 
 export interface ValidateDataFilesOptions {
-  locaisPath?: string;
-  autorizacoesPath?: string;
-  geojsonPath?: string;
+  locaisDir?: string;
   referenceDate?: Date;
-}
-
-function readJsonFile(filePath: string, label: string): { ok: true; data: unknown } | { ok: false; error: string } {
-  try {
-    const content = readFileSync(filePath, "utf8");
-    return { ok: true, data: JSON.parse(content) as unknown };
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return {
-      ok: false,
-      error: `Não foi possível ler ou interpretar ${label} (${filePath}): ${reason}`,
-    };
-  }
 }
 
 export function validateDataFiles(
   options: ValidateDataFilesOptions = {},
 ): ValidationResult {
-  const rootDir = process.cwd();
-  const locaisPath = options.locaisPath ?? path.join(rootDir, "data", "locais.json");
-  const autorizacoesPath =
-    options.autorizacoesPath ?? path.join(rootDir, "data", "autorizacoes.json");
-  const geojsonPath = options.geojsonPath ?? path.join(rootDir, "data", "locais.geojson");
+  const locaisDir = options.locaisDir ?? path.join(process.cwd(), "data", "locais");
 
+  let fileNames: string[];
+  try {
+    fileNames = readdirSync(locaisDir, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".json"))
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      errors: [`Não foi possível listar os locais em "${locaisDir}": ${reason}`],
+    };
+  }
+
+  const entries: PlaceFileEntry[] = [];
   const readErrors: string[] = [];
 
-  const locaisRead = readJsonFile(locaisPath, "data/locais.json");
-  if (!locaisRead.ok) {
-    readErrors.push(locaisRead.error);
+  for (const fileName of fileNames) {
+    const filePath = path.join(locaisDir, fileName);
+    try {
+      const content = readFileSync(filePath, "utf8");
+      entries.push({
+        fileName,
+        data: JSON.parse(content) as unknown,
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      readErrors.push(
+        `Não foi possível ler ou interpretar "${fileName}" (${filePath}): ${reason}`,
+      );
+    }
   }
 
-  const autorizacoesRead = readJsonFile(autorizacoesPath, "data/autorizacoes.json");
-  if (!autorizacoesRead.ok) {
-    readErrors.push(autorizacoesRead.error);
-  }
-
-  const geojsonRead = readJsonFile(geojsonPath, "data/locais.geojson");
-  if (!geojsonRead.ok) {
-    readErrors.push(geojsonRead.error);
-  }
-
-  if (readErrors.length > 0 || !locaisRead.ok || !autorizacoesRead.ok || !geojsonRead.ok) {
+  if (readErrors.length > 0) {
     return { ok: false, errors: readErrors };
   }
 
-  return validatePlacesDataset(
-    locaisRead.data,
-    autorizacoesRead.data,
-    geojsonRead.data,
-    { referenceDate: options.referenceDate },
-  );
+  return validatePlaceFiles(entries, {
+    referenceDate: options.referenceDate,
+  });
 }
 
 function main(): void {
@@ -77,7 +72,7 @@ function main(): void {
   }
 
   console.log(
-    `✅ Validação de dados concluída: ${result.locais.length} locais publicados com autorização LGPD ativa, paridade GeoJSON e zero registros proibidos.`,
+    `✅ Validação de dados concluída: ${result.locais.length} locais publicados em data/locais/ com autorização LGPD ativa e zero registros proibidos.`,
   );
 }
 

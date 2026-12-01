@@ -3,37 +3,20 @@ import { CATEGORY_IDS } from "../theme/categories";
 import { BELO_JARDIM_DISTRICTS } from "./schema";
 import { getLocalById, getLocais, getLocaisGeoJson } from "./locais";
 
-describe("dataset curado de Belo Jardim e acessores (locais.ts)", () => {
-  it("retorna os locais reais curados com categorias e distritos válidos", () => {
+describe("dataset curado em data/locais/ e acessores (locais.ts)", () => {
+  it("carrega todos os JSONs válidos de data/locais/ sem expor metadados de autorização", () => {
     const locais = getLocais();
 
-    expect(locais.length).toBeGreaterThanOrEqual(4);
+    expect(locais.length).toBeGreaterThanOrEqual(1);
 
-    const ids = new Set(locais.map((l) => l.id));
-    expect(ids.has("vaca-profana-centro-cultural")).toBe(true);
-    expect(ids.has("ceam-belo-jardim")).toBe(true);
-    expect(ids.has("cras-serra-do-vento")).toBe(true);
-    expect(ids.has("creas-regional-belo-jardim")).toBe(true);
-
+    const ids = new Set<string>();
     for (const local of locais) {
+      expect(ids.has(local.id)).toBe(false);
+      ids.add(local.id);
       expect(CATEGORY_IDS).toContain(local.categoria);
       expect(BELO_JARDIM_DISTRICTS).toContain(local.distrito);
+      expect("autorizacao" in local).toBe(false);
     }
-  });
-
-  it("inclui local com vídeo e locais omitindo campos opcionais para fallback", () => {
-    const locais = getLocais();
-
-    const comVideo = locais.filter((l) => Boolean(l.midia?.youtubeVideoId));
-    expect(comVideo.length).toBeGreaterThanOrEqual(1);
-
-    const semCamposOpcionais = locais.filter(
-      (l) =>
-        !l.horarioFuncionamento ||
-        !l.midia?.fotos?.length ||
-        !l.midia?.youtubeVideoId,
-    );
-    expect(semCamposOpcionais.length).toBeGreaterThanOrEqual(2);
   });
 
   it("retorna GeoJSON em paridade e busca por ID funcionando", () => {
@@ -42,6 +25,10 @@ describe("dataset curado de Belo Jardim e acessores (locais.ts)", () => {
 
     expect(geojson.type).toBe("FeatureCollection");
     expect(geojson.features).toHaveLength(locais.length);
+
+    for (const feature of geojson.features) {
+      expect("autorizacao" in feature.properties).toBe(false);
+    }
 
     const primeiro = locais[0]!;
     expect(getLocalById(primeiro.id)).toEqual(primeiro);

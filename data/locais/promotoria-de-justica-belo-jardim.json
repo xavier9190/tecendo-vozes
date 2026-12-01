@@ -1,0 +1,31 @@
+{
+  "id": "promotoria-de-justica-belo-jardim",
+  "nome": "Promotoria de Justiça de Belo Jardim (MPPE)",
+  "categoria": "protecao-apoio",
+  "descricaoCurta": "Unidade do Ministério Público de Pernambuco responsável pela defesa da ordem jurídica, direitos humanos e acompanhamento de casos de violência.",
+  "descricaoCompleta": "Sede das 1ª, 2ª e 3ª Promotorias de Justiça de Belo Jardim do Ministério Público de Pernambuco (MPPE). Recebe notícias de violação de direitos, atua na defesa de mulheres vítimas de violência doméstica, fiscaliza políticas públicas e acompanha processos judiciais na comarca.",
+  "distrito": "Sede",
+  "endereco": "Av. Cel. Antônio Marinho, 208-A, Ayrton Maciel, Belo Jardim - PE",
+  "coordinates": [
+    -36.4157008,
+    -8.3328741
+  ],
+  "horarioFuncionamento": "Segunda a sexta, 9h às 15h",
+  "telefone": "(81) 99319-1461",
+  "site": "https://portal.mppe.mp.br",
+  "tags": [
+    "ministerio-publico",
+    "mppe",
+    "promotoria",
+    "defesa-de-direitos"
+  ],
+  "verificado": true,
+  "dataVerificacao": "2026-11-30",
+  "autorizacao": {
+    "status": "ativa",
+    "responsavelNome": "Ministério Público de Pernambuco — Promotoria de Justiça de Belo Jardim",
+    "dataConsentimento": "2026-11-30",
+    "termosVersao": "1.0",
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario, telefone e site"
+  }
+}

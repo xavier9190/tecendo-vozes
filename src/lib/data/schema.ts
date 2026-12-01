@@ -85,13 +85,103 @@ export const FotoMidiaSchema = z.object({
   alt: z.string().min(1, "Texto alternativo (alt) da foto é obrigatório"),
 });
 
-export const MidiaSchema = z.object({
-  fotos: z.array(FotoMidiaSchema).optional(),
-  youtubeVideoId: z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{11}$/, "ID de vídeo do YouTube inválido")
-    .optional(),
-});
+const YOUTUBE_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
+
+export function extractYoutubeVideoId(value: string): string | null {
+  const trimmed = value.trim();
+  if (YOUTUBE_ID_REGEX.test(trimmed)) {
+    return trimmed;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  const hostname = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  if (hostname === "youtu.be") {
+    const candidate = parsed.pathname.split("/").filter(Boolean)[0] ?? "";
+    return YOUTUBE_ID_REGEX.test(candidate) ? candidate : null;
+  }
+
+  if (
+    hostname === "youtube.com" ||
+    hostname === "m.youtube.com" ||
+    hostname === "music.youtube.com" ||
+    hostname === "youtube-nocookie.com"
+  ) {
+    const queryId = parsed.searchParams.get("v");
+    if (queryId && YOUTUBE_ID_REGEX.test(queryId)) {
+      return queryId;
+    }
+
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    if (
+      segments.length >= 2 &&
+      (segments[0] === "embed" ||
+        segments[0] === "shorts" ||
+        segments[0] === "live" ||
+        segments[0] === "v")
+    ) {
+      const candidate = segments[1] ?? "";
+      return YOUTUBE_ID_REGEX.test(candidate) ? candidate : null;
+    }
+  }
+
+  return null;
+}
+
+export const MidiaSchema = z
+  .object({
+    fotos: z.array(FotoMidiaSchema).optional(),
+    youtubeVideoId: z.string().min(1, "ID ou link de vídeo do YouTube inválido").optional(),
+    youtubeUrl: z.string().min(1, "Link de vídeo do YouTube inválido").optional(),
+  })
+  .transform(
+    (
+      val,
+      ctx,
+    ): {
+      fotos?: z.infer<typeof FotoMidiaSchema>[];
+      youtubeVideoId?: string;
+    } => {
+      const rawVideo = val.youtubeVideoId ?? val.youtubeUrl;
+      let normalizedVideoId: string | undefined;
+
+      if (val.youtubeVideoId !== undefined && val.youtubeUrl !== undefined) {
+        const fromId = extractYoutubeVideoId(val.youtubeVideoId);
+        const fromUrl = extractYoutubeVideoId(val.youtubeUrl);
+        if (!fromId || !fromUrl || fromId !== fromUrl) {
+          ctx.addIssue({
+            code: "custom",
+            message:
+              "youtubeVideoId e youtubeUrl informados referem-se a vídeos diferentes ou inválidos",
+            path: ["youtubeUrl"],
+          });
+          return z.NEVER;
+        }
+        normalizedVideoId = fromId;
+      } else if (rawVideo !== undefined) {
+        const extracted = extractYoutubeVideoId(rawVideo);
+        if (!extracted) {
+          ctx.addIssue({
+            code: "custom",
+            message: "ID ou link de vídeo do YouTube inválido",
+            path: [val.youtubeVideoId !== undefined ? "youtubeVideoId" : "youtubeUrl"],
+          });
+          return z.NEVER;
+        }
+        normalizedVideoId = extracted;
+      }
+
+      return {
+        ...(val.fotos !== undefined ? { fotos: val.fotos } : {}),
+        ...(normalizedVideoId !== undefined ? { youtubeVideoId: normalizedVideoId } : {}),
+      };
+    },
+  );
 
 export const LocalSchema = z.object({
   id: z
@@ -140,6 +230,14 @@ export const AutorizacaoSchema = z.object({
 });
 
 export type Autorizacao = z.infer<typeof AutorizacaoSchema>;
+
+export const LocalAutorizacaoSchema = AutorizacaoSchema.omit({ localId: true });
+export type LocalAutorizacao = z.infer<typeof LocalAutorizacaoSchema>;
+
+export const LocalFileSchema = LocalSchema.extend({
+  autorizacao: LocalAutorizacaoSchema,
+});
+export type LocalFile = z.infer<typeof LocalFileSchema>;
 
 export const LocalGeoJsonPropertiesSchema = LocalSchema.omit({ coordinates: true });
 
@@ -229,6 +327,103 @@ export interface ValidateDatasetOptions {
   referenceDate?: Date;
 }
 
+export interface PlaceFileEntry {
+  fileName: string;
+  data: unknown;
+}
+
+function validatePlaceSecurityAndAuth(
+  local: Local,
+  auth: LocalAutorizacao | Autorizacao,
+  referenceIso: string,
+  errors: string[],
+): void {
+  if (auth.status !== "ativa") {
+    errors.push(
+      `Local "${local.id}" (${local.nome}) possui autorização com status "${auth.status}"; apenas "ativa" pode ser publicada.`,
+    );
+    return;
+  }
+
+  if (auth.validade && auth.validade < referenceIso) {
+    errors.push(
+      `Autorização do local "${local.id}" (${local.nome}) está expirada (validade: ${auth.validade}, referência: ${referenceIso}).`,
+    );
+  }
+}
+
+export function validatePlaceFiles(
+  entries: ReadonlyArray<PlaceFileEntry>,
+  options?: ValidateDatasetOptions,
+): ValidationResult {
+  if (entries.length === 0) {
+    return {
+      ok: false,
+      errors: ["Nenhum arquivo de local (.json) encontrado em data/locais/."],
+    };
+  }
+
+  const errors: string[] = [];
+  const seenIds = new Set<string>();
+  const locais: Local[] = [];
+  const autorizacoes: Autorizacao[] = [];
+
+  const referenceDate = options?.referenceDate ?? new Date();
+  const referenceIso = referenceDate.toISOString().slice(0, 10);
+
+  for (const entry of entries) {
+    const parsed = LocalFileSchema.safeParse(entry.data);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        errors.push(
+          `Erro em "${entry.fileName}" (${issue.path.join(".") || "raiz"}): ${issue.message}`,
+        );
+      }
+      continue;
+    }
+
+    const { autorizacao, ...local } = parsed.data;
+    const expectedFileName = `${local.id}.json`;
+    if (entry.fileName !== expectedFileName) {
+      errors.push(
+        `Arquivo "${entry.fileName}" deve ter o mesmo nome do ID do local ("${expectedFileName}").`,
+      );
+    }
+
+    if (seenIds.has(local.id)) {
+      errors.push(`ID duplicado encontrado em locais: "${local.id}" (${entry.fileName}).`);
+    } else {
+      seenIds.add(local.id);
+    }
+
+    const prohibitedTerm = findProhibitedShelterTerm(local);
+    if (prohibitedTerm) {
+      errors.push(
+        `Local "${local.id}" (${local.nome}) viola a regra de segurança por conter termo proibido ("${prohibitedTerm}"). Abrigos e casas de acolhimento são estritamente proibidos.`,
+      );
+    }
+
+    validatePlaceSecurityAndAuth(local, autorizacao, referenceIso, errors);
+
+    locais.push(local);
+    autorizacoes.push({
+      localId: local.id,
+      ...autorizacao,
+    });
+  }
+
+  if (errors.length > 0) {
+    return { ok: false, errors };
+  }
+
+  return {
+    ok: true,
+    locais,
+    autorizacoes,
+    geojson: toLocaisGeoJson(locais),
+  };
+}
+
 export function validatePlacesDataset(
   rawLocais: unknown,
   rawAutorizacoes: unknown,
@@ -313,18 +508,7 @@ export function validatePlacesDataset(
       continue;
     }
 
-    if (auth.status !== "ativa") {
-      errors.push(
-        `Local "${local.id}" (${local.nome}) possui autorização com status "${auth.status}"; apenas "ativa" pode ser publicada.`,
-      );
-      continue;
-    }
-
-    if (auth.validade && auth.validade < referenceIso) {
-      errors.push(
-        `Autorização do local "${local.id}" (${local.nome}) está expirada (validade: ${auth.validade}, referência: ${referenceIso}).`,
-      );
-    }
+    validatePlaceSecurityAndAuth(local, auth, referenceIso, errors);
   }
 
   if (parsedGeoJson) {

@@ -1,0 +1,31 @@
+{
+  "id": "defensoria-publica-belo-jardim",
+  "nome": "Defensoria Pública de Pernambuco — Núcleo Belo Jardim",
+  "categoria": "protecao-apoio",
+  "descricaoCurta": "Assistência jurídica gratuita para mulheres e cidadãs em casos de direito de família, violência doméstica, pensão, guarda e defesa de direitos.",
+  "descricaoCompleta": "Núcleo Regional de Belo Jardim da Defensoria Pública do Estado de Pernambuco (DPPE). Presta orientação e assistência jurídica integral e gratuita a pessoas sem condições de arcar com advogado, atuando em ações de família, pensão alimentícia, divórcio, guarda, medidas protetivas e garantia de direitos.",
+  "distrito": "Sede",
+  "endereco": "Rua Padre Pedro Paes, 44, Centro, Belo Jardim - PE",
+  "coordinates": [
+    -36.4220156,
+    -8.3363552
+  ],
+  "horarioFuncionamento": "Segunda a sexta, 8h às 13h (atendimento presencial mediante agendamento)",
+  "telefone": "(81) 98460-1325",
+  "site": "https://www.defensoria.pe.def.br",
+  "tags": [
+    "defensoria-publica",
+    "assistencia-juridica-gratuita",
+    "direito-de-familia",
+    "direitos"
+  ],
+  "verificado": true,
+  "dataVerificacao": "2026-11-30",
+  "autorizacao": {
+    "status": "ativa",
+    "responsavelNome": "Núcleo Regional da Defensoria Pública de Pernambuco em Belo Jardim",
+    "dataConsentimento": "2026-11-30",
+    "termosVersao": "1.0",
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario, telefone e site"
+  }
+}
