@@ -82,7 +82,7 @@ describe("HomePage MapShell, layout, and WCAG theme tokens", () => {
     expect(screen.getByTestId("belo-jardim-map-canvas")).toBeInTheDocument();
     expect(screen.getByTestId("pernambuco-minimap")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /voltar ao centro/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /minha localização/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /minha localização/i })).not.toBeInTheDocument();
   });
 
   it("defines all 12 official palette CSS tokens, rem typography, focus rings, and prefers-reduced-motion", () => {

@@ -5,7 +5,7 @@ import { PROJECT_INFO } from "@/lib/project-info";
 export const metadata: Metadata = {
   title: "Política de Privacidade — Tecendo Vozes",
   description:
-    "Saiba como o Tecendo Vozes protege sua privacidade: zero cookies de rastreamento, zero login, zero histórico de busca e geolocalização apenas local.",
+    "Saiba como o Tecendo Vozes protege sua privacidade: zero cookies de rastreamento, zero login, zero histórico de busca e zero coleta de localização.",
 };
 
 export default function PrivacidadePage() {
@@ -57,17 +57,15 @@ export default function PrivacidadePage() {
           id="priv-geolocalizacao"
           className="text-lg font-extrabold text-tv-purple-deep sm:text-xl"
         >
-          2. Uso exclusivamente local da geolocalização
+          2. Zero solicitação ou coleta de localização
         </h2>
         <p className="text-sm leading-relaxed text-tv-purple-deep sm:text-base">
-          O uso da sua localização é <strong>totalmente opcional</strong>. Se você clicar no botão
-          para centralizar o mapa perto de onde está, o navegador solicita sua permissão apenas para
-          mostrar sua posição na tela naquele momento.
+          O <strong>{PROJECT_INFO.name}</strong> <strong>não solicita permissão de GPS</strong> e
+          não lê a sua localização pelo navegador.
         </p>
         <p className="text-sm leading-relaxed text-tv-purple-dark sm:text-base">
-          Suas coordenadas ficam exclusivamente no seu navegador: elas{" "}
-          <strong>nunca são enviadas para servidores externos e nunca são armazenadas</strong>. Caso
-          você negue a permissão, o mapa continua funcionando normalmente em Belo Jardim e distritos.
+          Você navega livremente pelo mapa de Belo Jardim e distritos sem que suas coordenadas sejam
+          acessadas, enviadas para servidores externos ou armazenadas.
         </p>
       </section>
 
