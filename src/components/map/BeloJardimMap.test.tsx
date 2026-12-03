@@ -502,4 +502,33 @@ describe("BeloJardimMap", () => {
     expect(screen.queryByTestId("map-theme-switch")).not.toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
+
+  it("renders the 'Maria da Penha' button below 'Minha localização' with >=44px target and triggers onOpenMariaDaPenha", () => {
+    const onOpenMariaDaPenha = vi.fn();
+    render(
+      <BeloJardimMap
+        places={SAMPLE_PLACES}
+        onSelectPlace={vi.fn()}
+        onOpenMariaDaPenha={onOpenMariaDaPenha}
+      />,
+    );
+
+    const mariaButton = screen.getByRole("button", { name: "Maria da Penha" });
+    expect(mariaButton).toBeInTheDocument();
+    expect(mariaButton.className).toContain("min-h-11");
+    expect(mariaButton.className).toContain("min-w-11");
+
+    const geoButton = screen.getByRole("button", {
+      name: /minha localização aproximada no mapa/i,
+    });
+    expect(
+      Boolean(
+        geoButton.compareDocumentPosition(mariaButton) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+
+    fireEvent.click(mariaButton);
+    expect(onOpenMariaDaPenha).toHaveBeenCalledTimes(1);
+  });
 });

@@ -44,6 +44,21 @@ const INITIAL_VIEWPORT: MapViewport = {
   ],
 };
 
+const UNDER_CONSTRUCTION_TOPICS = {
+  "defesa-pessoal": {
+    title: "Defesa Pessoal",
+    description:
+      "Os materiais educativos e orientações da Oficina de Defesa Pessoal estão em construção e estarão disponíveis aqui em breve.",
+  },
+  "maria-da-penha": {
+    title: "Maria da Penha",
+    description:
+      "Os conteúdos informativos sobre a Lei Maria da Penha, direitos e rede de proteção estão em construção e estarão disponíveis aqui em breve.",
+  },
+} as const;
+
+type UnderConstructionTopic = keyof typeof UNDER_CONSTRUCTION_TOPICS;
+
 export function MapShell({
   places,
   renderSearchAndListSlot,
@@ -55,7 +70,8 @@ export function MapShell({
   const [viewport, setViewport] = useState<MapViewport>(INITIAL_VIEWPORT);
   const [mapError, setMapError] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
-  const [isSelfDefenseOpen, setIsSelfDefenseOpen] = useState<boolean>(false);
+  const [underConstructionTopic, setUnderConstructionTopic] =
+    useState<UnderConstructionTopic | null>(null);
   const [query, setQuery] = useState<string>("");
   const [selectedCategories, setSelectedCategories] = useState<Set<CategoryId>>(
     () => new Set(),
@@ -97,9 +113,9 @@ export function MapShell({
         setDetailsPlaceId(null);
         return;
       }
-      if (isSelfDefenseOpen) {
+      if (underConstructionTopic) {
         event.preventDefault();
-        setIsSelfDefenseOpen(false);
+        setUnderConstructionTopic(null);
         return;
       }
       if (isMenuOpen) {
@@ -115,7 +131,7 @@ export function MapShell({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isDetailsOpen, isSelfDefenseOpen, isMenuOpen, selectedPlace, setSelectedPlace]);
+  }, [isDetailsOpen, underConstructionTopic, isMenuOpen, selectedPlace, setSelectedPlace]);
 
   const slotContext: MapShellSlotContext = {
     places: filteredPlaces,
@@ -135,9 +151,13 @@ export function MapShell({
       onQueryChange={setQuery}
       selectedCategories={selectedCategories}
       onToggleCategory={handleToggleCategory}
-      onOpenSelfDefense={() => setIsSelfDefenseOpen(true)}
+      onOpenSelfDefense={() => setUnderConstructionTopic("defesa-pessoal")}
     />
   );
+
+  const activeTopic = underConstructionTopic
+    ? UNDER_CONSTRUCTION_TOPICS[underConstructionTopic]
+    : null;
 
   const placePreviewNode = renderPlaceDetailsSlot ? (
     renderPlaceDetailsSlot(slotContext)
@@ -173,6 +193,7 @@ export function MapShell({
           onSelectPlace={setSelectedPlace}
           onViewportChange={setViewport}
           onMapError={(error) => setMapError(error.message)}
+          onOpenMariaDaPenha={() => setUnderConstructionTopic("maria-da-penha")}
         />
       </div>
 
@@ -208,10 +229,10 @@ export function MapShell({
       ) : null}
 
       <UnderConstructionModal
-        isOpen={isSelfDefenseOpen}
-        title="Defesa Pessoal"
-        description="Os materiais educativos e orientações da Oficina de Defesa Pessoal estão em construção e estarão disponíveis aqui em breve."
-        onClose={() => setIsSelfDefenseOpen(false)}
+        isOpen={Boolean(activeTopic)}
+        title={activeTopic?.title ?? ""}
+        description={activeTopic?.description ?? ""}
+        onClose={() => setUnderConstructionTopic(null)}
         handleEscape={false}
       />
 
