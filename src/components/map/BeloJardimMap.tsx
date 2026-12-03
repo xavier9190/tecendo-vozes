@@ -1,7 +1,6 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { LocateFixed } from "lucide-react";
 import {
   addProtocol,
   Map as MapLibreMap,
@@ -15,7 +14,6 @@ import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   toLocaisGeoJson,
-  isWithinBeloJardimBounds,
   type LngLat,
   type Local,
 } from "@/lib/data/schema";
@@ -48,6 +46,7 @@ export interface BeloJardimMapProps {
   onViewportChange?: (viewport: MapViewport) => void;
   onMapError?: (error: Error) => void;
   onOpenMariaDaPenha?: () => void;
+  cameraTarget?: { center: LngLat; zoom: number; key: number } | null;
   className?: string;
 }
 
@@ -141,12 +140,12 @@ export function BeloJardimMap({
   onViewportChange,
   onMapError,
   onOpenMariaDaPenha,
+  cameraTarget = null,
   className = "",
 }: BeloJardimMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Map<string, Marker>>(new Map());
-  const userLocationMarkerRef = useRef<Marker | null>(null);
   const placesRef = useRef<readonly Local[]>(places);
   const selectedPlaceIdRef = useRef<string | null>(selectedPlaceId);
   const onSelectPlaceRef = useRef(onSelectPlace);
@@ -157,7 +156,6 @@ export function BeloJardimMap({
   const layerListenersAttachedRef = useRef(false);
 
   const [statusMessage, setStatusMessage] = useState<string>("");
-  const [isLocating, setIsLocating] = useState<boolean>(false);
 
   useEffect(() => {
     placesRef.current = places;
@@ -462,8 +460,6 @@ export function BeloJardimMap({
 
     return () => {
       clearMarkers();
-      userLocationMarkerRef.current?.remove();
-      userLocationMarkerRef.current = null;
       map.off("load", handleLoad);
       map.off("moveend", handleMoveEnd);
       map.off("sourcedata", handleSourceData);
@@ -528,67 +524,17 @@ export function BeloJardimMap({
     syncUnclusteredMarkers(map);
   }, [selectedPlaceId, syncUnclusteredMarkers]);
 
-  const handleGeolocation = () => {
-    if (
-      typeof navigator === "undefined" ||
-      !("geolocation" in navigator) ||
-      typeof navigator.geolocation?.getCurrentPosition !== "function"
-    ) {
-      setStatusMessage("Geolocalização não disponível neste navegador.");
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !cameraTarget) {
       return;
     }
-
-    setIsLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setIsLocating(false);
-        const coords: LngLat = [
-          position.coords.longitude,
-          position.coords.latitude,
-        ];
-
-        if (!isWithinBeloJardimBounds(coords)) {
-          setStatusMessage(
-            "Sua localização atual está fora dos limites de Belo Jardim – PE.",
-          );
-          return;
-        }
-
-        const map = mapRef.current;
-        if (!map) {
-          return;
-        }
-
-        userLocationMarkerRef.current?.remove();
-        const dot = document.createElement("div");
-        dot.setAttribute("role", "img");
-        dot.setAttribute("aria-label", "Sua localização atual aproximada");
-        dot.className =
-          "h-4 w-4 rounded-full border-2 border-tv-cream-mint bg-tv-coral shadow-md";
-        userLocationMarkerRef.current = new Marker({ element: dot })
-          .setLngLat([coords[0], coords[1]])
-          .addTo(map);
-
-        map.easeTo({
-          center: [coords[0], coords[1]],
-          zoom: Math.max(map.getZoom(), 14),
-          duration: getTransitionDuration(),
-        });
-        setStatusMessage("Mapa centralizado na sua localização aproximada.");
-      },
-      () => {
-        setIsLocating(false);
-        setStatusMessage(
-          "Permissão de localização não concedida. O mapa continua funcionando normalmente em Belo Jardim.",
-        );
-      },
-      {
-        enableHighAccuracy: false,
-        timeout: 8000,
-        maximumAge: 0,
-      },
-    );
-  };
+    map.easeTo({
+      center: [cameraTarget.center[0], cameraTarget.center[1]],
+      zoom: cameraTarget.zoom,
+      duration: 750,
+    });
+  }, [cameraTarget]);
 
   return (
     <div className={`relative h-full w-full overflow-hidden bg-tv-cream-warm ${className}`.trim()}>
@@ -600,31 +546,19 @@ export function BeloJardimMap({
         className="h-full w-full"
       />
 
-      {/* Map navigation control — below mobile SearchAndFilters and top-right on desktop */}
+      {/* Map quick action — below mobile SearchAndFilters and top-right on desktop */}
       <div className="pointer-events-none absolute top-32 right-3 z-20 flex flex-col items-end gap-2 md:top-4 md:right-4">
         <button
           type="button"
-          onClick={handleGeolocation}
-          disabled={isLocating}
-          aria-label="Minha localização aproximada no mapa"
-          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-2 rounded-full bg-[#ffffff] px-3.5 py-2 text-sm font-medium text-[#202124] shadow-[0_2px_6px_rgba(0,0,0,0.16),0_1px_2px_rgba(0,0,0,0.08)] transition-colors hover:bg-[#f1f3f4] disabled:opacity-60"
-        >
-          <LocateFixed className="h-4 w-4 shrink-0 text-[#3c4043]" aria-hidden="true" />
-          <span className="hidden sm:inline">
-            {isLocating ? "Localizando..." : "Minha localização"}
-          </span>
-        </button>
-
-        <button
-          type="button"
+          data-testid="maria-da-penha-button"
           onClick={onOpenMariaDaPenha}
-          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center rounded-full bg-[#000000] px-3.5 py-2 text-xs font-medium text-[#ffffff] shadow-[0_2px_6px_rgba(0,0,0,0.22)] transition-colors hover:bg-[#202124]"
+          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center rounded-full border-2 border-tv-purple-deep bg-tv-purple-deep px-3.5 py-2 text-xs font-bold text-tv-cream-mint shadow-md transition-colors hover:bg-tv-purple-dark"
         >
           Maria da Penha
         </button>
       </div>
 
-      {/* Polite status announcements (geolocation / offline fallback) */}
+      {/* Polite status announcements (offline fallback) */}
       <div
         role="status"
         aria-live="polite"

@@ -136,11 +136,20 @@ async function expectContrastAtLeast(locator: Locator, label: string, minRatio =
   ).toBeGreaterThanOrEqual(minRatio);
 }
 
+async function dismissWelcomeIfOpen(page: Page) {
+  const skipWelcomeBtn = page.getByRole("button", { name: /pular e explorar agora/i });
+  if ((await skipWelcomeBtn.count()) > 0 && (await skipWelcomeBtn.isVisible())) {
+    await skipWelcomeBtn.click();
+    await expect(page.getByTestId("onboarding-welcome-dialog")).toBeHidden();
+  }
+}
+
 test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Tracking Privacy", () => {
   test("home landmarks, emergency tel: links, Pernambuco mini-map, and >=44px touch targets", async ({
     page,
   }) => {
     await page.goto("/");
+    await dismissWelcomeIfOpen(page);
 
     const main = page.getByRole("main");
     await expect(main).toBeVisible();
@@ -167,8 +176,8 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
       "Three dots menu trigger",
     );
     await expectTouchTargetAtLeast44Px(
-      page.getByRole("button", { name: /minha localização aproximada/i }),
-      "Geolocation button",
+      page.getByRole("button", { name: "Maria da Penha" }),
+      "Maria da Penha button",
     );
 
     const categoryGroup = page.getByRole("group", { name: /filtrar por categoria/i });
@@ -202,6 +211,7 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
     page,
   }) => {
     await page.goto("/");
+    await dismissWelcomeIfOpen(page);
 
     // Skip link receives focus on first Tab
     await page.keyboard.press("Tab");
@@ -281,10 +291,11 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
 
     const menuDialog = page.getByRole("dialog", { name: /menu de informações e denúncia/i });
     const menuButtons = menuDialog.getByRole("button");
-    await expect(menuButtons).toHaveCount(3);
+    await expect(menuButtons).toHaveCount(4);
     await expect(menuButtons.nth(0)).toHaveAccessibleName(/sobre nós/i);
     await expect(menuButtons.nth(1)).toHaveAccessibleName(/faça depoimento/i);
     await expect(menuButtons.nth(2)).toHaveAccessibleName(/denuncie/i);
+    await expect(menuButtons.nth(3)).toHaveAccessibleName(/rever tour/i);
 
     // Escape closes ThreeDotsMenu and restores focus
     await page.keyboard.press("Escape");
@@ -311,6 +322,7 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
     });
 
     await page.goto("/");
+    await dismissWelcomeIfOpen(page);
     await expect(page.getByRole("main")).toHaveAttribute("data-map-error", "true");
     await expect(page.getByTestId("map-offline-fallback")).toBeVisible();
     await expect(page.getByTestId("emergency-bar")).toHaveCount(1);
@@ -345,6 +357,7 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
     page,
   }) => {
     await page.goto("/");
+    await dismissWelcomeIfOpen(page);
 
     // 1) Reach /privacidade via ThreeDotsMenu ("Sobre nós")
     await page.getByTestId("three-dots-trigger").click();
@@ -411,6 +424,7 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
     page,
   }) => {
     await page.goto("/");
+    await dismissWelcomeIfOpen(page);
 
     await expectContrastAtLeast(
       page.getByRole("searchbox", { name: /buscar locais por nome/i }),
@@ -467,14 +481,15 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
     page,
   }, testInfo) => {
     await page.goto("/");
+    await dismissWelcomeIfOpen(page);
 
     const searchRegion = page.getByRole("search", { name: /busca e filtros de locais/i });
-    const geoBtn = page.getByRole("button", { name: /minha localização aproximada/i });
+    const mariaBtn = page.getByRole("button", { name: "Maria da Penha" });
     const miniMap = page.getByTestId("pernambuco-minimap");
     const threeDotsTrigger = page.getByTestId("three-dots-trigger");
 
     // SearchAndFilters must never overlap map controls on either mobile or desktop
-    await expectNonOverlapping(searchRegion, "SearchAndFilters", geoBtn, "Geolocation button");
+    await expectNonOverlapping(searchRegion, "SearchAndFilters", mariaBtn, "Maria da Penha button");
 
     // Search for Vaca Profana to uncluster its marker, open PlacePreview, then clear search
     const searchInput = page.getByRole("searchbox", { name: /buscar locais por nome/i });
@@ -510,7 +525,7 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
       expect(previewBox!.width).toBeLessThanOrEqual(440);
 
       await expectNonOverlapping(searchRegion, "SearchAndFilters", preview, "Desktop PlacePreview");
-      await expectNonOverlapping(categoryGroup, "Category chips", geoBtn, "Geolocation button");
+      await expectNonOverlapping(categoryGroup, "Category chips", mariaBtn, "Maria da Penha button");
       await expectNonOverlapping(preview, "Desktop PlacePreview", miniMap, "PernambucoMiniMap");
       await expectNonOverlapping(searchRegion, "SearchAndFilters", miniMap, "PernambucoMiniMap");
 

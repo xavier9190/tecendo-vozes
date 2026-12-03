@@ -1,0 +1,183 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ONBOARDING_STEPS, OnboardingTour } from "./OnboardingTour";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("OnboardingTour", () => {
+  it("renders nothing when closed", () => {
+    render(
+      <OnboardingTour
+        phase="closed"
+        stepIndex={0}
+        onStartTour={vi.fn()}
+        onSkip={vi.fn()}
+        onNextStep={vi.fn()}
+        onPrevStep={vi.fn()}
+        onFinish={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId("onboarding-welcome-dialog")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("onboarding-tour-card")).not.toBeInTheDocument();
+  });
+
+  it("renders the welcome dialog with summarized project text, 2 >=44px action buttons, and no stick figure", () => {
+    const onStartTour = vi.fn();
+    const onSkip = vi.fn();
+
+    render(
+      <OnboardingTour
+        phase="welcome"
+        stepIndex={0}
+        onStartTour={onStartTour}
+        onSkip={onSkip}
+        onNextStep={vi.fn()}
+        onPrevStep={vi.fn()}
+        onFinish={vi.fn()}
+      />,
+    );
+
+    const dialog = screen.getByTestId("onboarding-welcome-dialog");
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveTextContent(/Tecendo Vozes/);
+    expect(dialog).toHaveTextContent(/EREM Professora Maria Galvão/i);
+    expect(dialog).toHaveTextContent(/FACEPE/);
+    expect(screen.queryByTestId("stick-figure-fallback")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("stick-figure-3d-canvas")).not.toBeInTheDocument();
+
+    const startBtn = within(dialog).getByRole("button", {
+      name: /conhecer o mapa com guia/i,
+    });
+    const skipBtn = within(dialog).getByRole("button", {
+      name: /pular e explorar agora/i,
+    });
+    expect(startBtn.className).toContain("min-h-11");
+    expect(skipBtn.className).toContain("min-h-11");
+
+    fireEvent.click(startBtn);
+    expect(onStartTour).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(skipBtn);
+    expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders tour steps as clean speech bubbles with step counter, navigation buttons, and final completion CTA", () => {
+    const onNextStep = vi.fn();
+    const onPrevStep = vi.fn();
+    const onSkip = vi.fn();
+    const onFinish = vi.fn();
+
+    const { rerender } = render(
+      <OnboardingTour
+        phase="tour"
+        stepIndex={0}
+        onStartTour={vi.fn()}
+        onSkip={onSkip}
+        onNextStep={onNextStep}
+        onPrevStep={onPrevStep}
+        onFinish={onFinish}
+      />,
+    );
+
+    const card = screen.getByTestId("onboarding-tour-card");
+    expect(card).toHaveTextContent(`Passo 1 de ${ONBOARDING_STEPS.length}`);
+    expect(card).toHaveTextContent(ONBOARDING_STEPS[0].title);
+    expect(screen.queryByTestId("stick-figure-fallback")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("stick-figure-3d-canvas")).not.toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: /^voltar$/i })).not.toBeInTheDocument();
+
+    const nextBtn = within(card).getByRole("button", { name: /próximo/i });
+    const skipBtn = within(card).getByRole("button", { name: /pular tutorial/i });
+    expect(nextBtn.className).toContain("min-h-11");
+    expect(skipBtn.className).toContain("min-h-11");
+
+    fireEvent.click(nextBtn);
+    expect(onNextStep).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(skipBtn);
+    expect(onSkip).toHaveBeenCalledTimes(1);
+
+    // Middle step has Voltar
+    rerender(
+      <OnboardingTour
+        phase="tour"
+        stepIndex={2}
+        onStartTour={vi.fn()}
+        onSkip={onSkip}
+        onNextStep={onNextStep}
+        onPrevStep={onPrevStep}
+        onFinish={onFinish}
+      />,
+    );
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(
+      `Passo 3 de ${ONBOARDING_STEPS.length}`,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^voltar$/i }));
+    expect(onPrevStep).toHaveBeenCalledTimes(1);
+
+    // Final step shows "Começar a explorar"
+    rerender(
+      <OnboardingTour
+        phase="tour"
+        stepIndex={ONBOARDING_STEPS.length - 1}
+        onStartTour={vi.fn()}
+        onSkip={onSkip}
+        onNextStep={onNextStep}
+        onPrevStep={onPrevStep}
+        onFinish={onFinish}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /começar a explorar/i }));
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders a 4-pane blurred spotlight around the active step element while keeping the tour card crisp at z-50", async () => {
+    const miniMapEl = document.createElement("div");
+    miniMapEl.setAttribute("data-testid", "pernambuco-minimap");
+    vi.spyOn(miniMapEl, "getBoundingClientRect").mockReturnValue({
+      x: 20,
+      y: 620,
+      left: 20,
+      top: 620,
+      right: 180,
+      bottom: 720,
+      width: 160,
+      height: 100,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(miniMapEl);
+
+    try {
+      render(
+        <OnboardingTour
+          phase="tour"
+          stepIndex={0}
+          onStartTour={vi.fn()}
+          onSkip={vi.fn()}
+          onNextStep={vi.fn()}
+          onPrevStep={vi.fn()}
+          onFinish={vi.fn()}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId("onboarding-spotlight-overlay")).toBeInTheDocument();
+      });
+
+      const ring = screen.getByTestId("onboarding-spotlight-ring");
+      expect(ring).toHaveStyle({
+        left: "10px",
+        top: "610px",
+        width: "180px",
+        height: "120px",
+      });
+      expect(screen.getByTestId("onboarding-tour-layer").className).toContain("z-50");
+    } finally {
+      miniMapEl.remove();
+    }
+  });
+});

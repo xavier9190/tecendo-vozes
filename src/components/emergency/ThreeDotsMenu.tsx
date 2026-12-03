@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ChevronRight,
+  Compass,
   Info,
   MessageCircle,
   MessageSquarePlus,
@@ -28,6 +29,7 @@ import {
 export interface ThreeDotsMenuProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  onRestartTour?: () => void;
   hideTriggerOnMobile?: boolean;
   handleEscape?: boolean;
   className?: string;
@@ -38,9 +40,11 @@ type MenuView = "menu" | "about" | "report" | "testimony";
 function ThreeDotsMenuDialog({
   firstActionRef,
   onClose,
+  onRestartTour,
 }: {
   firstActionRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
+  onRestartTour?: () => void;
 }) {
   const [activeView, setActiveView] = useState<MenuView>("menu");
   const teamCastScrollRef = useRef<HTMLDivElement | null>(null);
@@ -111,6 +115,23 @@ function ThreeDotsMenuDialog({
                 />
                 <span>Denuncie</span>
               </button>
+
+              {onRestartTour ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onRestartTour();
+                  }}
+                  className="inline-flex min-h-11 min-w-11 w-full items-center justify-start gap-2.5 rounded-xl border border-tv-lavender bg-tv-cream-mint px-4 py-2 text-xs font-bold text-tv-purple-dark transition-colors hover:bg-tv-cream-warm"
+                >
+                  <Compass
+                    className="h-4 w-4 shrink-0 text-tv-purple-mid"
+                    aria-hidden="true"
+                  />
+                  <span>Rever tour</span>
+                </button>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -590,6 +611,7 @@ function ThreeDotsMenuDialog({
 export function ThreeDotsMenu({
   isOpen,
   onOpenChange,
+  onRestartTour,
   hideTriggerOnMobile = false,
   handleEscape = true,
   className = "",
@@ -643,7 +665,11 @@ export function ThreeDotsMenu({
       </button>
 
       {isOpen ? (
-        <ThreeDotsMenuDialog firstActionRef={firstActionRef} onClose={closeMenu} />
+        <ThreeDotsMenuDialog
+          firstActionRef={firstActionRef}
+          onClose={closeMenu}
+          onRestartTour={onRestartTour}
+        />
       ) : null}
     </>
   );

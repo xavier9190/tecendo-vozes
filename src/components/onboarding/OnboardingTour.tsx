@@ -1,0 +1,426 @@
+"use client";
+
+import { ArrowLeft, ArrowRight, Compass, Sparkles, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useFocusRestore } from "@/lib/hooks/useFocusRestore";
+
+export type OnboardingPhase = "closed" | "welcome" | "tour";
+
+export interface OnboardingStep {
+  id: string;
+  title: string;
+  text: string;
+  anchor: "bottom-left" | "bottom-right" | "top-center" | "top-right" | "center";
+  targetSelectors: readonly string[];
+  fallbackCenterWindow?: boolean;
+  interactiveMarker?: boolean;
+}
+
+export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
+  {
+    id: "territory",
+    title: "1. O território em suas mãos",
+    text: "Bem-vinda ao Tecendo Vozes! Aqui no mini-mapa você acompanha sua posição em Belo Jardim — da Sede aos distritos — reunindo histórias, iniciativas e espaços de cuidado das mulheres.",
+    anchor: "bottom-left",
+    targetSelectors: ['[data-testid="pernambuco-minimap"]'],
+  },
+  {
+    id: "markers",
+    title: "2. As vozes espalhadas pelo mapa",
+    text: "Dei um zoom no mapa para destacar os ícones coloridos: cada um representa um espaço real (saúde, cultura, artesanato, apoio e proteção). Clique em um ícone no mapa para ver como funciona!",
+    anchor: "bottom-right",
+    targetSelectors: [
+      '[data-testid="map-marker-vaca-profana-centro-cultural"]',
+      '[data-testid^="map-marker-"]',
+    ],
+    fallbackCenterWindow: true,
+    interactiveMarker: true,
+  },
+  {
+    id: "preview",
+    title: "3. Ouvindo e conhecendo cada espaço",
+    text: "Viu como é simples? Ao clicar em um local, abre este painel com o resumo, endereço e horário. Tocando em “Conhecer mais”, você acessa vídeo, fotos, contatos e a rota no Google Maps.",
+    anchor: "bottom-right",
+    targetSelectors: ['[data-testid="place-preview-panel"]'],
+  },
+  {
+    id: "search-filters",
+    title: "4. Buscando exatamente o que precisa",
+    text: "Lá em cima você pode digitar o nome de um espaço ou filtrar por categoria. E fique tranquila: nenhuma busca fica salva no seu aparelho.",
+    anchor: "top-center",
+    targetSelectors: [
+      '[data-testid="search-bar-row"]',
+      '[role="group"][aria-label="Filtrar por categoria"]',
+    ],
+  },
+  {
+    id: "care-shortcuts",
+    title: "5. Atalhos de cuidado e direitos",
+    text: "No topo e no canto direito ficam os botões de Defesa Pessoal e Maria da Penha, que estamos preparando com carinho para reunir orientações de proteção e autodefesa.",
+    anchor: "top-right",
+    targetSelectors: [
+      '[data-testid="self-defense-button"]',
+      '[data-testid="maria-da-penha-button"]',
+    ],
+  },
+  {
+    id: "three-dots",
+    title: "6. Rede viva, histórias e denúncia",
+    text: "Nos três pontinhos do canto inferior direito você encontra nossa história em “Sobre nós”, o espaço “Faça depoimento”, os canais de emergência em “Denuncie” (180, 190, 192) e a opção de rever este tour.",
+    anchor: "bottom-right",
+    targetSelectors: ['[data-testid="three-dots-trigger"]'],
+  },
+  {
+    id: "farewell",
+    title: "7. Agora o mapa é todo seu!",
+    text: "Prontinho! Você já conhece tudo por aqui. Explore os pontos, compartilhe com quem precisa e ajude a tecer essas vozes em Belo Jardim.",
+    anchor: "center",
+    targetSelectors: [],
+  },
+];
+
+export interface OnboardingTourProps {
+  phase: OnboardingPhase;
+  stepIndex: number;
+  onStartTour: () => void;
+  onSkip: () => void;
+  onNextStep: () => void;
+  onPrevStep: () => void;
+  onFinish: () => void;
+}
+
+interface SpotlightRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+const SPOTLIGHT_PADDING = 10;
+
+const ANCHOR_CONTAINER_CLASSES: Record<OnboardingStep["anchor"], string> = {
+  "bottom-left":
+    "items-end justify-center p-3 pb-5 md:items-end md:justify-start md:p-6 md:pb-48",
+  "bottom-right":
+    "items-end justify-center p-3 pb-5 md:items-end md:justify-end md:p-6 md:pb-24",
+  "top-center":
+    "items-end justify-center p-3 pb-5 md:items-start md:justify-center md:pt-24 md:p-6",
+  "top-right":
+    "items-end justify-center p-3 pb-5 md:items-start md:justify-end md:pt-24 md:p-6",
+  center: "items-center justify-center p-4",
+};
+
+function measureStepSpotlight(step: OnboardingStep): SpotlightRect | null {
+  if (typeof document === "undefined" || typeof window === "undefined") {
+    return null;
+  }
+
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const boxes: DOMRect[] = [];
+
+  if (step.id === "markers") {
+    for (const selector of step.targetSelectors) {
+      const el = document.querySelector(selector);
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          boxes.push(rect);
+          break;
+        }
+      }
+    }
+  } else {
+    for (const selector of step.targetSelectors) {
+      const el = document.querySelector(selector);
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          boxes.push(rect);
+        }
+      }
+    }
+  }
+
+  if (boxes.length === 0) {
+    if (step.fallbackCenterWindow && vw > 0 && vh > 0) {
+      const size = Math.min(260, vw - 32, vh - 32);
+      return {
+        left: Math.max(0, (vw - size) / 2),
+        top: Math.max(0, (vh - size) / 2),
+        width: size,
+        height: size,
+      };
+    }
+    return null;
+  }
+
+  const minLeft = Math.min(...boxes.map((b) => b.left));
+  const minTop = Math.min(...boxes.map((b) => b.top));
+  const maxRight = Math.max(...boxes.map((b) => b.right));
+  const maxBottom = Math.max(...boxes.map((b) => b.bottom));
+
+  const left = Math.max(0, minLeft - SPOTLIGHT_PADDING);
+  const top = Math.max(0, minTop - SPOTLIGHT_PADDING);
+  const right = Math.min(vw, maxRight + SPOTLIGHT_PADDING);
+  const bottom = Math.min(vh, maxBottom + SPOTLIGHT_PADDING);
+
+  const width = right - left;
+  const height = bottom - top;
+  if (width <= 0 || height <= 0) {
+    return null;
+  }
+
+  return { left, top, width, height };
+}
+
+export function OnboardingTour({
+  phase,
+  stepIndex,
+  onStartTour,
+  onSkip,
+  onNextStep,
+  onPrevStep,
+  onFinish,
+}: OnboardingTourProps) {
+  const welcomeTitleId = useId();
+  const tourTitleId = useId();
+  const startTourButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [spotlightRect, setSpotlightRect] = useState<SpotlightRect | null>(null);
+
+  useFocusRestore(phase === "welcome", startTourButtonRef);
+
+  const safeIndex = Math.max(0, Math.min(stepIndex, ONBOARDING_STEPS.length - 1));
+  const currentStep = ONBOARDING_STEPS[safeIndex];
+
+  useEffect(() => {
+    if (phase !== "tour") {
+      return;
+    }
+
+    const updateRect = () => {
+      setSpotlightRect(measureStepSpotlight(currentStep));
+    };
+
+    const rafId = window.requestAnimationFrame(updateRect);
+    const intervalId = window.setInterval(updateRect, 200);
+    window.addEventListener("resize", updateRect);
+    window.addEventListener("scroll", updateRect, true);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearInterval(intervalId);
+      window.removeEventListener("resize", updateRect);
+      window.removeEventListener("scroll", updateRect, true);
+    };
+  }, [phase, currentStep]);
+
+  if (phase === "closed") {
+    return null;
+  }
+
+  if (phase === "welcome") {
+    return (
+      <div
+        data-testid="onboarding-welcome-backdrop"
+        className="animate-tv-backdrop fixed inset-0 z-50 flex items-center justify-center bg-tv-purple-deep/55 p-4 backdrop-blur-sm"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={welcomeTitleId}
+          data-testid="onboarding-welcome-dialog"
+          className="animate-tv-dialog relative flex max-h-[92dvh] w-full max-w-xl flex-col gap-5 overflow-y-auto rounded-3xl border-2 border-tv-purple-deep bg-tv-cream-mint p-6 text-tv-purple-deep shadow-2xl sm:p-8"
+        >
+          <div className="space-y-2 text-center sm:text-left">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-tv-purple-deep/25 bg-tv-cream-butter px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-tv-purple-deep">
+              <Sparkles className="h-3.5 w-3.5 text-tv-coral" aria-hidden="true" />
+              <span>Bem-vinda</span>
+            </span>
+
+            <h2
+              id={welcomeTitleId}
+              className="text-2xl font-extrabold leading-tight tracking-tight text-tv-purple-deep sm:text-3xl"
+            >
+              Tecendo Vozes
+            </h2>
+            <p className="text-sm font-bold text-tv-purple-dark">
+              Belo Jardim por Elas
+            </p>
+          </div>
+
+          <div className="space-y-2.5 rounded-2xl border border-tv-lavender/80 bg-tv-cream-warm/90 p-4 text-sm leading-relaxed text-tv-purple-deep">
+            <p>
+              O <strong>Tecendo Vozes: Belo Jardim por Elas</strong> é uma iniciativa de
+              extensão tecnológica, pesquisa social e valorização cultural da EREM
+              Professora Maria Galvão, em parceria com o Núcleo de Gênero e o Centro
+              Cultural Vaca Profana, com fomento da FACEPE.
+            </p>
+            <p className="text-tv-purple-dark">
+              Aqui você encontra histórias de mulheres belo-jardinenses e a localização
+              de espaços de saúde, acolhimento, cultura e proteção no município — com
+              navegação anônima e zero rastreamento.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row-reverse">
+            <button
+              ref={startTourButtonRef}
+              type="button"
+              onClick={onStartTour}
+              className="inline-flex min-h-11 min-w-11 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-tv-purple-deep bg-tv-purple-deep px-4 py-3 text-sm font-bold text-tv-cream-mint shadow-sm transition-colors hover:bg-tv-purple-dark"
+            >
+              <Compass className="h-4 w-4 shrink-0 text-tv-amber" aria-hidden="true" />
+              <span>Conhecer o mapa com guia</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onSkip}
+              className="inline-flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-xl border-2 border-tv-purple-deep bg-tv-cream-warm px-4 py-3 text-sm font-bold text-tv-purple-deep shadow-xs transition-colors hover:bg-tv-cream-butter"
+            >
+              Pular e explorar agora
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const activeRect = phase === "tour" ? spotlightRect : null;
+  const isFirst = safeIndex === 0;
+  const isLast = safeIndex === ONBOARDING_STEPS.length - 1;
+
+  return (
+    <>
+      {activeRect ? (
+        <div
+          data-testid="onboarding-spotlight-overlay"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40"
+        >
+          {/* Top blurred pane */}
+          <div
+            className="fixed inset-x-0 top-0 bg-tv-purple-deep/45 backdrop-blur-sm transition-all duration-300"
+            style={{ height: `${activeRect.top}px` }}
+          />
+          {/* Bottom blurred pane */}
+          <div
+            className="fixed inset-x-0 bottom-0 bg-tv-purple-deep/45 backdrop-blur-sm transition-all duration-300"
+            style={{ top: `${activeRect.top + activeRect.height}px` }}
+          />
+          {/* Left blurred pane */}
+          <div
+            className="fixed left-0 bg-tv-purple-deep/45 backdrop-blur-sm transition-all duration-300"
+            style={{
+              top: `${activeRect.top}px`,
+              height: `${activeRect.height}px`,
+              width: `${activeRect.left}px`,
+            }}
+          />
+          {/* Right blurred pane */}
+          <div
+            className="fixed right-0 bg-tv-purple-deep/45 backdrop-blur-sm transition-all duration-300"
+            style={{
+              top: `${activeRect.top}px`,
+              height: `${activeRect.height}px`,
+              left: `${activeRect.left + activeRect.width}px`,
+            }}
+          />
+          {/* Spotlight ring framing the sharp unblurred element */}
+          <div
+            data-testid="onboarding-spotlight-ring"
+            className="fixed rounded-2xl border-2 border-tv-amber shadow-[0_0_0_2px_rgba(62,27,69,0.45)] transition-all duration-300"
+            style={{
+              top: `${activeRect.top}px`,
+              left: `${activeRect.left}px`,
+              width: `${activeRect.width}px`,
+              height: `${activeRect.height}px`,
+            }}
+          />
+        </div>
+      ) : (
+        <div
+          data-testid="onboarding-tour-backdrop"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40 bg-tv-purple-deep/45 backdrop-blur-sm"
+        />
+      )}
+
+      <div
+        data-testid="onboarding-tour-layer"
+        className={`pointer-events-none fixed inset-0 z-50 flex ${ANCHOR_CONTAINER_CLASSES[currentStep.anchor]}`}
+      >
+        <div
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby={tourTitleId}
+          data-testid="onboarding-tour-card"
+          className="animate-tv-dialog pointer-events-auto flex w-full max-w-md flex-col gap-3 rounded-2xl border-2 border-tv-purple-deep bg-tv-cream-mint/98 p-4 text-tv-purple-deep shadow-2xl sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-full border border-tv-purple-deep/25 bg-tv-cream-butter px-2.5 py-0.5 text-xs font-extrabold text-tv-purple-deep">
+              Passo {safeIndex + 1} de {ONBOARDING_STEPS.length}
+            </span>
+
+            <button
+              type="button"
+              onClick={onSkip}
+              className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full border border-tv-lavender bg-tv-cream-warm px-3 py-1.5 text-xs font-bold text-tv-purple-deep transition-colors hover:bg-tv-cream-butter"
+            >
+              <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Pular tutorial</span>
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <h2
+              id={tourTitleId}
+              className="text-base font-extrabold leading-snug text-tv-purple-deep sm:text-lg"
+            >
+              {currentStep.title}
+            </h2>
+            <p className="text-xs leading-relaxed text-tv-purple-dark sm:text-sm">
+              {currentStep.text}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-1">
+            {!isFirst ? (
+              <button
+                type="button"
+                onClick={onPrevStep}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border-2 border-tv-purple-deep bg-tv-cream-warm px-3.5 py-2 text-xs font-bold text-tv-purple-deep transition-colors hover:bg-tv-cream-butter sm:text-sm"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Voltar</span>
+              </button>
+            ) : (
+              <span />
+            )}
+
+            {isLast ? (
+              <button
+                type="button"
+                onClick={onFinish}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border-2 border-tv-purple-deep bg-tv-purple-deep px-4 py-2 text-xs font-bold text-tv-cream-mint shadow-xs transition-colors hover:bg-tv-purple-dark sm:text-sm"
+              >
+                <span>Começar a explorar</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-tv-amber" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onNextStep}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border-2 border-tv-purple-deep bg-tv-purple-deep px-4 py-2 text-xs font-bold text-tv-cream-mint shadow-xs transition-colors hover:bg-tv-purple-dark sm:text-sm"
+              >
+                <span>Próximo</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-tv-amber" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
