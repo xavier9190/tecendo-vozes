@@ -18,6 +18,10 @@ import {
   BELO_JARDIM_CENTER,
   DEFAULT_ZOOM,
 } from "@/lib/geo/belo-jardim";
+import {
+  hasSeenOnboardingInCache,
+  markOnboardingSeenInCache,
+} from "@/lib/onboarding-cache";
 import { filterPlaces } from "@/lib/search/filter-places";
 import type { CategoryId } from "@/lib/theme/categories";
 import { BeloJardimMap, type MapViewport } from "./BeloJardimMap";
@@ -79,9 +83,7 @@ export function MapShell({
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [underConstructionTopic, setUnderConstructionTopic] =
     useState<UnderConstructionTopic | null>(null);
-  const [onboardingPhase, setOnboardingPhase] = useState<OnboardingPhase>(
-    initialShowWelcome ? "welcome" : "closed",
-  );
+  const [onboardingPhase, setOnboardingPhase] = useState<OnboardingPhase>("closed");
   const [tourStepIndex, setTourStepIndex] = useState<number>(0);
   const [cameraTarget, setCameraTarget] = useState<{
     center: LngLat;
@@ -140,7 +142,25 @@ export function MapShell({
     [featuredPlace, moveCamera, setSelectedPlace],
   );
 
+  useEffect(() => {
+    if (!initialShowWelcome) {
+      return;
+    }
+
+    let active = true;
+    void hasSeenOnboardingInCache().then((seen) => {
+      if (active && !seen) {
+        setOnboardingPhase("welcome");
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [initialShowWelcome]);
+
   const handleStartTour = useCallback(() => {
+    void markOnboardingSeenInCache();
     setIsMenuOpen(false);
     setUnderConstructionTopic(null);
     setOnboardingPhase("tour");
@@ -148,6 +168,7 @@ export function MapShell({
   }, [applyTourStep]);
 
   const handleCloseOnboarding = useCallback(() => {
+    void markOnboardingSeenInCache();
     setOnboardingPhase("closed");
     setTourStepIndex(0);
     setSelectedPlace(null);
