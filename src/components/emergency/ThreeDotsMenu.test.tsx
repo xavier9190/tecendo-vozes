@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ThreeDotsMenu } from "./ThreeDotsMenu";
 
 afterEach(cleanup);
@@ -224,5 +224,34 @@ describe("ThreeDotsMenu", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+  });
+
+  it("renders optional 'Rever tour' button when onRestartTour is provided and invokes it after closing", () => {
+    const onRestartTour = vi.fn();
+    function HarnessWithTour() {
+      const [isOpen, setIsOpen] = useState(false);
+      return (
+        <ThreeDotsMenu
+          isOpen={isOpen}
+          onOpenChange={setIsOpen}
+          onRestartTour={onRestartTour}
+        />
+      );
+    }
+
+    render(<HarnessWithTour />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Abrir menu de informações e denúncia" }),
+    );
+
+    const dialog = screen.getByRole("dialog");
+    const buttons = within(dialog).getAllByRole("button");
+    expect(buttons).toHaveLength(4);
+    expect(buttons[3]).toHaveAccessibleName(/rever tour/i);
+    expect(buttons[3].className).toContain("min-h-11");
+
+    fireEvent.click(buttons[3]);
+    expect(onRestartTour).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

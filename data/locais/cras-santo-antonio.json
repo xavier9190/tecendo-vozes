@@ -18,11 +18,19 @@
     "assistencia-social",
     "santo-antonio"
   ],
+  "midia": {
+    "fotos": [
+      {
+        "url": "/locais/cras-santo-antonio.webp",
+        "alt": "Fachada do CRAS Santo Antônio em Belo Jardim"
+      }
+    ]
+  },
   "autorizacao": {
     "status": "ativa",
     "responsavelNome": "Coordenação do CRAS Santo Antônio de Belo Jardim",
     "dataConsentimento": "2026-11-30",
     "termosVersao": "1.0",
-    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario e telefone"
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario, telefone e midia"
   }
 }

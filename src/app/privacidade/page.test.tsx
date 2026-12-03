@@ -34,7 +34,7 @@ describe("Política de Privacidade (/privacidade)", () => {
     }
   });
 
-  it("covers all LGPD zero-tracking requirements, local geolocation, Vercel, youtube-nocookie, and incognito guidance without personal names or contact blocks", () => {
+  it("covers all LGPD zero-tracking requirements, no geolocation collection, Vercel, youtube-nocookie, and incognito guidance without personal names or contact blocks", () => {
     render(<PrivacidadePage />);
 
     const main = screen.getByRole("main");
@@ -43,9 +43,9 @@ describe("Política de Privacidade (/privacidade)", () => {
     expect(main).toHaveTextContent(/analytics/i);
     expect(main).toHaveTextContent(/histórico/i);
 
-    expect(main).toHaveTextContent(/geolocalização/i);
+    expect(main).toHaveTextContent(/localização/i);
     expect(main).toHaveTextContent(/navegador/i);
-    expect(main).toHaveTextContent(/nunca.*enviad|não.*enviad|não.*armazenad/i);
+    expect(main).toHaveTextContent(/não solicita|nunca.*enviad|não.*armazenad/i);
 
     expect(main).toHaveTextContent(/vercel/i);
     expect(main).toHaveTextContent(/logs técnicos/i);

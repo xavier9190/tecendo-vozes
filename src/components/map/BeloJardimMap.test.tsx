@@ -320,65 +320,10 @@ describe("BeloJardimMap", () => {
     });
   });
 
-  it("omits the 'Voltar ao centro' button and keeps 'Minha localização' accessible", () => {
+  it("omits both 'Voltar ao centro' and 'Minha localização' buttons", () => {
     render(<BeloJardimMap places={SAMPLE_PLACES} onSelectPlace={vi.fn()} />);
     expect(screen.queryByRole("button", { name: /voltar ao centro/i })).not.toBeInTheDocument();
-    const geoButton = screen.getByRole("button", { name: /minha localização/i });
-    expect(geoButton.className).toContain("min-h-11");
-    expect(geoButton.className).toContain("min-w-11");
-  });
-
-  it("handles browser geolocation denial gracefully without throwing or storing coordinates", () => {
-    const getCurrentPosition = vi.fn((_success, error) => {
-      error({ code: 1, message: "User denied Geolocation" });
-    });
-    Object.defineProperty(navigator, "geolocation", {
-      configurable: true,
-      value: { getCurrentPosition },
-    });
-
-    render(<BeloJardimMap places={SAMPLE_PLACES} onSelectPlace={vi.fn()} />);
-    mapInstances[0].emit("load");
-
-    const geoButton = screen.getByRole("button", { name: /minha localização/i });
-    expect(geoButton.className).toContain("min-h-11");
-    fireEvent.click(geoButton);
-
-    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("status")).toHaveTextContent(/não concedida|belo jardim/i);
-    expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
-  });
-
-  it("centers on user coordinates when browser geolocation succeeds inside Belo Jardim without persisting data", async () => {
-    const getCurrentPosition = vi.fn((success) => {
-      success({
-        coords: {
-          latitude: -8.334,
-          longitude: -36.421,
-        },
-      });
-    });
-    Object.defineProperty(navigator, "geolocation", {
-      configurable: true,
-      value: { getCurrentPosition },
-    });
-
-    render(<BeloJardimMap places={SAMPLE_PLACES} onSelectPlace={vi.fn()} />);
-    const map = mapInstances[0];
-    map.emit("load");
-
-    fireEvent.click(screen.getByRole("button", { name: /minha localização/i }));
-
-    await waitFor(() => {
-      expect(map.easeToCalls).toContainEqual(
-        expect.objectContaining({
-          center: [-36.421, -8.334],
-        }),
-      );
-    });
-    expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
+    expect(screen.queryByRole("button", { name: /minha localização/i })).not.toBeInTheDocument();
   });
 
   it("falls back cleanly to offline style without adding glyph-dependent cluster count layer and notifies onMapError when OpenFreeMap tile loading fails", async () => {
@@ -503,7 +448,7 @@ describe("BeloJardimMap", () => {
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
-  it("renders the 'Maria da Penha' button below 'Minha localização' with >=44px target and triggers onOpenMariaDaPenha", () => {
+  it("renders the 'Maria da Penha' button with >=44px target and triggers onOpenMariaDaPenha", () => {
     const onOpenMariaDaPenha = vi.fn();
     render(
       <BeloJardimMap
@@ -517,16 +462,6 @@ describe("BeloJardimMap", () => {
     expect(mariaButton).toBeInTheDocument();
     expect(mariaButton.className).toContain("min-h-11");
     expect(mariaButton.className).toContain("min-w-11");
-
-    const geoButton = screen.getByRole("button", {
-      name: /minha localização aproximada no mapa/i,
-    });
-    expect(
-      Boolean(
-        geoButton.compareDocumentPosition(mariaButton) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ).toBe(true);
 
     fireEvent.click(mariaButton);
     expect(onOpenMariaDaPenha).toHaveBeenCalledTimes(1);

@@ -55,6 +55,7 @@ export function PlacePreview({
   return (
     <section
       ref={panelRef}
+      data-testid="place-preview-panel"
       tabIndex={-1}
       role="region"
       aria-label={`Pré-visualização de ${place.nome}`}
@@ -96,8 +97,8 @@ export function PlacePreview({
               data-testid="place-preview-image"
               src={firstPhoto.url}
               alt={firstPhoto.alt}
-              className={`w-full object-cover transition-[height] duration-350 md:h-48 ${
-                isExpanded ? "h-48" : "h-32"
+              className={`w-full object-cover object-[50%_20%] transition-[height] duration-350 md:h-56 ${
+                isExpanded ? "h-52" : "h-36"
               }`}
             />
           ) : (

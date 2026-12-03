@@ -18,11 +18,19 @@
     "medida-protetiva",
     "seguranca"
   ],
+  "midia": {
+    "fotos": [
+      {
+        "url": "/locais/delegacia-104-belo-jardim.webp",
+        "alt": "Fachada da Delegacia de Polícia Civil (104ª Circunscrição) em Belo Jardim"
+      }
+    ]
+  },
   "autorizacao": {
     "status": "ativa",
     "responsavelNome": "104ª Delegacia de Polícia Civil de Belo Jardim",
     "dataConsentimento": "2026-11-30",
     "termosVersao": "1.0",
-    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario e telefone"
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario, telefone e midia"
   }
 }

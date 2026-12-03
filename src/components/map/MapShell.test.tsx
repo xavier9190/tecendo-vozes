@@ -438,11 +438,11 @@ describe("MapShell search and category filters", () => {
     expect(window.location.href).toBe(initialHref);
   });
 
-  it("opens an 'Em construção' modal when clicking 'defesa pessoal' and closes on Escape", async () => {
+  it("opens an 'Em construção' modal when clicking 'Defesa Pessoal' and closes on Escape", async () => {
     const user = userEvent.setup();
     render(<MapShell places={MULTI_PLACES} />);
 
-    await user.click(screen.getByRole("button", { name: "defesa pessoal" }));
+    await user.click(screen.getByRole("button", { name: "Defesa Pessoal" }));
 
     const dialog = screen.getByTestId("under-construction-dialog");
     expect(dialog).toBeInTheDocument();
@@ -466,5 +466,46 @@ describe("MapShell search and category filters", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("under-construction-dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows welcome dialog when initialShowWelcome is true, supports skipping, restarting via 'Rever tour', and advancing on marker click without writing client storage", async () => {
+    const user = userEvent.setup();
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+
+    render(<MapShell places={MULTI_PLACES} initialShowWelcome />);
+    const map = mapInstances[0];
+    map.unclusteredFeatures = [
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: MULTI_PLACES[0].coordinates },
+        properties: { id: MULTI_PLACES[0].id },
+      },
+    ];
+    map.emit("load");
+
+    expect(screen.getByTestId("onboarding-welcome-dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /pular e explorar agora/i }));
+    expect(screen.queryByTestId("onboarding-welcome-dialog")).not.toBeInTheDocument();
+
+    // Restart tour from ThreeDotsMenu -> Rever tour
+    await user.click(screen.getByTestId("three-dots-trigger"));
+    await user.click(screen.getByRole("button", { name: /rever tour/i }));
+
+    const tourCard = screen.getByTestId("onboarding-tour-card");
+    expect(tourCard).toHaveTextContent(/passo 1 de 7/i);
+
+    await user.click(screen.getByRole("button", { name: /próximo/i }));
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 2 de 7/i);
+
+    // Clicking a map marker during Step 2 selects the place and auto-advances to Step 3
+    const marker = await screen.findByTestId("map-marker-ubs-centro");
+    await user.click(marker);
+
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 3 de 7/i);
+    expect(
+      screen.getByRole("region", { name: /pré-visualização de ubs centro/i }),
+    ).toBeInTheDocument();
+
+    expect(setItemSpy).not.toHaveBeenCalled();
   });
 });

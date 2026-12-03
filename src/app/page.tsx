@@ -4,5 +4,5 @@ import { MapShell } from "@/components/map/MapShell";
 export default function HomePage() {
   const locais = getLocais();
 
-  return <MapShell places={locais} />;
+  return <MapShell places={locais} initialShowWelcome />;
 }

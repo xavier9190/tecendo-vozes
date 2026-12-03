@@ -4,10 +4,15 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { UnderConstructionModal } from "@/components/common/UnderConstructionModal";
 import { MapOfflineFallback } from "@/components/emergency/MapOfflineFallback";
 import { ThreeDotsMenu } from "@/components/emergency/ThreeDotsMenu";
+import {
+  ONBOARDING_STEPS,
+  OnboardingTour,
+  type OnboardingPhase,
+} from "@/components/onboarding/OnboardingTour";
 import { PlaceDetailsModal } from "@/components/place/PlaceDetailsModal";
 import { PlacePreview } from "@/components/place/PlacePreview";
 import { SearchAndFilters } from "@/components/search/SearchAndFilters";
-import type { Local } from "@/lib/data/schema";
+import type { LngLat, Local } from "@/lib/data/schema";
 import {
   BELO_JARDIM_BOUNDS,
   BELO_JARDIM_CENTER,
@@ -30,6 +35,7 @@ export interface MapShellSlotContext {
 
 export interface MapShellProps {
   places: readonly Local[];
+  initialShowWelcome?: boolean;
   renderSearchAndListSlot?: (context: MapShellSlotContext) => ReactNode;
   renderPlaceDetailsSlot?: (context: MapShellSlotContext) => ReactNode;
   renderEmergencyMenuSlot?: (context: MapShellSlotContext) => ReactNode;
@@ -61,6 +67,7 @@ type UnderConstructionTopic = keyof typeof UNDER_CONSTRUCTION_TOPICS;
 
 export function MapShell({
   places,
+  initialShowWelcome = false,
   renderSearchAndListSlot,
   renderPlaceDetailsSlot,
   renderEmergencyMenuSlot,
@@ -72,15 +79,91 @@ export function MapShell({
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [underConstructionTopic, setUnderConstructionTopic] =
     useState<UnderConstructionTopic | null>(null);
+  const [onboardingPhase, setOnboardingPhase] = useState<OnboardingPhase>(
+    initialShowWelcome ? "welcome" : "closed",
+  );
+  const [tourStepIndex, setTourStepIndex] = useState<number>(0);
+  const [cameraTarget, setCameraTarget] = useState<{
+    center: LngLat;
+    zoom: number;
+    key: number;
+  } | null>(null);
   const [query, setQuery] = useState<string>("");
   const [selectedCategories, setSelectedCategories] = useState<Set<CategoryId>>(
     () => new Set(),
+  );
+
+  const featuredPlace = useMemo(
+    () =>
+      places.find((place) => place.id === "vaca-profana-centro-cultural") ??
+      places[0] ??
+      null,
+    [places],
   );
 
   const setSelectedPlace = useCallback((place: Local | null) => {
     setSelectedPlaceState(place);
     setDetailsPlaceId((prev) => (place && prev === place.id ? prev : null));
   }, []);
+
+  const moveCamera = useCallback((center: LngLat, zoom: number) => {
+    setCameraTarget((prev) => ({
+      center,
+      zoom,
+      key: (prev?.key ?? 0) + 1,
+    }));
+  }, []);
+
+  const applyTourStep = useCallback(
+    (nextIndex: number) => {
+      const clamped = Math.max(0, Math.min(nextIndex, ONBOARDING_STEPS.length - 1));
+      setTourStepIndex(clamped);
+      setDetailsPlaceId(null);
+
+      if (clamped === 0) {
+        setSelectedPlace(null);
+        moveCamera(BELO_JARDIM_CENTER, DEFAULT_ZOOM);
+      } else if (clamped === 1) {
+        setSelectedPlace(null);
+        if (featuredPlace) {
+          moveCamera(featuredPlace.coordinates, 15.5);
+        }
+      } else if (clamped === 2) {
+        if (featuredPlace) {
+          setSelectedPlaceState((current) => current ?? featuredPlace);
+        }
+      } else if (clamped === 3) {
+        setSelectedPlace(null);
+        moveCamera(BELO_JARDIM_CENTER, DEFAULT_ZOOM);
+      }
+    },
+    [featuredPlace, moveCamera, setSelectedPlace],
+  );
+
+  const handleStartTour = useCallback(() => {
+    setIsMenuOpen(false);
+    setUnderConstructionTopic(null);
+    setOnboardingPhase("tour");
+    applyTourStep(0);
+  }, [applyTourStep]);
+
+  const handleCloseOnboarding = useCallback(() => {
+    setOnboardingPhase("closed");
+    setTourStepIndex(0);
+    setSelectedPlace(null);
+    setDetailsPlaceId(null);
+    moveCamera(BELO_JARDIM_CENTER, DEFAULT_ZOOM);
+  }, [moveCamera, setSelectedPlace]);
+
+  const handleMapSelectPlace = useCallback(
+    (place: Local) => {
+      setSelectedPlace(place);
+      if (onboardingPhase === "tour" && tourStepIndex === 1) {
+        setTourStepIndex(2);
+      }
+    },
+    [onboardingPhase, tourStepIndex, setSelectedPlace],
+  );
 
   const isDetailsOpen = Boolean(selectedPlace && detailsPlaceId === selectedPlace.id);
 
@@ -118,6 +201,11 @@ export function MapShell({
         setUnderConstructionTopic(null);
         return;
       }
+      if (onboardingPhase !== "closed") {
+        event.preventDefault();
+        handleCloseOnboarding();
+        return;
+      }
       if (isMenuOpen) {
         event.preventDefault();
         setIsMenuOpen(false);
@@ -131,7 +219,15 @@ export function MapShell({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isDetailsOpen, underConstructionTopic, isMenuOpen, selectedPlace, setSelectedPlace]);
+  }, [
+    isDetailsOpen,
+    underConstructionTopic,
+    onboardingPhase,
+    handleCloseOnboarding,
+    isMenuOpen,
+    selectedPlace,
+    setSelectedPlace,
+  ]);
 
   const slotContext: MapShellSlotContext = {
     places: filteredPlaces,
@@ -190,10 +286,11 @@ export function MapShell({
         <BeloJardimMap
           places={filteredPlaces}
           selectedPlaceId={selectedPlace?.id ?? null}
-          onSelectPlace={setSelectedPlace}
+          onSelectPlace={handleMapSelectPlace}
           onViewportChange={setViewport}
           onMapError={(error) => setMapError(error.message)}
           onOpenMariaDaPenha={() => setUnderConstructionTopic("maria-da-penha")}
+          cameraTarget={cameraTarget}
         />
       </div>
 
@@ -245,11 +342,22 @@ export function MapShell({
           <ThreeDotsMenu
             isOpen={isMenuOpen}
             onOpenChange={setIsMenuOpen}
+            onRestartTour={handleStartTour}
             hideTriggerOnMobile={Boolean(selectedPlace)}
             handleEscape={false}
           />
         </>
       )}
+
+      <OnboardingTour
+        phase={onboardingPhase}
+        stepIndex={tourStepIndex}
+        onStartTour={handleStartTour}
+        onSkip={handleCloseOnboarding}
+        onNextStep={() => applyTourStep(tourStepIndex + 1)}
+        onPrevStep={() => applyTourStep(tourStepIndex - 1)}
+        onFinish={handleCloseOnboarding}
+      />
     </main>
   );
 }

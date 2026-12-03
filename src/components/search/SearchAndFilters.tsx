@@ -29,12 +29,12 @@ export function SearchAndFilters({
     >
       {/* Top-left search bar alone in its row */}
       <div data-testid="search-bar-row" className="pointer-events-auto w-full">
-        <div className="relative flex min-h-11 items-center rounded-full bg-[#ffffff] shadow-[0_2px_6px_rgba(0,0,0,0.16),0_1px_2px_rgba(0,0,0,0.08)] transition-shadow focus-within:shadow-[0_4px_12px_rgba(0,0,0,0.2)] focus-within:ring-2 focus-within:ring-[#dadce0]">
+        <div className="relative flex min-h-11 items-center rounded-full border-2 border-tv-purple-deep bg-tv-cream-mint shadow-md transition-shadow focus-within:shadow-lg focus-within:ring-2 focus-within:ring-tv-coral">
           <label htmlFor={searchInputId} className="sr-only">
             Buscar locais por nome
           </label>
           <Search
-            className="pointer-events-none ml-3.5 h-4 w-4 shrink-0 text-[#5f6368]"
+            className="pointer-events-none ml-3.5 h-4 w-4 shrink-0 text-tv-purple-dark"
             aria-hidden="true"
           />
           <input
@@ -44,14 +44,14 @@ export function SearchAndFilters({
             onChange={(event) => onQueryChange(event.target.value)}
             placeholder="Buscar local por nome..."
             autoComplete="off"
-            className="min-h-11 w-full bg-transparent px-2.5 py-2 text-sm font-normal text-[#202124] placeholder:text-[#5f6368] focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+            className="min-h-11 w-full bg-transparent px-2.5 py-2 text-sm font-medium text-tv-purple-deep placeholder:text-tv-purple-mid focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:appearance-none"
           />
           {query.length > 0 ? (
             <button
               type="button"
               onClick={() => onQueryChange("")}
               aria-label="Limpar busca"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-r-full text-[#5f6368] transition-colors hover:bg-[#f1f3f4] hover:text-[#202124]"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-r-full text-tv-purple-dark transition-colors hover:bg-tv-cream-butter hover:text-tv-purple-deep"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -63,15 +63,16 @@ export function SearchAndFilters({
       <div className="pointer-events-none flex items-center gap-2 md:fixed md:top-4 md:left-[calc(clamp(340px,32vw,420px)+2rem)] md:right-52 md:z-30">
         <button
           type="button"
+          data-testid="self-defense-button"
           onClick={onOpenSelfDefense}
-          className="pointer-events-auto mb-1.5 inline-flex min-h-11 shrink-0 items-center rounded-full bg-[#000000] px-3.5 py-1.5 text-xs font-medium text-[#ffffff] shadow-[0_2px_6px_rgba(0,0,0,0.22)] transition-colors hover:bg-[#202124]"
+          className="pointer-events-auto mb-1.5 inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-tv-purple-deep bg-tv-purple-deep px-3.5 py-1.5 text-xs font-bold text-tv-cream-mint shadow-md transition-colors hover:bg-tv-purple-dark"
         >
-          defesa pessoal
+          Defesa Pessoal
         </button>
 
         <span
           aria-hidden="true"
-          className="mb-1.5 shrink-0 select-none text-sm font-medium text-[#5f6368]"
+          className="mb-1.5 shrink-0 select-none text-sm font-bold text-tv-purple-dark/60"
         >
           |
         </span>
@@ -91,13 +92,18 @@ export function SearchAndFilters({
                 type="button"
                 onClick={() => onToggleCategory(category.id)}
                 aria-pressed={isSelected}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   isSelected
-                    ? "bg-[#202124] text-[#ffffff] shadow-[0_2px_6px_rgba(0,0,0,0.22)] hover:bg-[#3c4043]"
-                    : "bg-[#ffffff] text-[#202124] shadow-[0_1px_3px_rgba(0,0,0,0.18),0_1px_2px_rgba(0,0,0,0.08)] hover:bg-[#f1f3f4]"
+                    ? "border-tv-purple-deep bg-tv-purple-deep text-tv-cream-mint shadow-md hover:bg-tv-purple-dark"
+                    : "border-tv-lavender bg-tv-cream-mint text-tv-purple-deep shadow-xs hover:border-tv-purple-deep hover:bg-tv-cream-butter"
                 }`}
               >
-                <CategoryIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <CategoryIcon
+                  className={`h-4 w-4 shrink-0 ${
+                    isSelected ? "text-tv-amber" : "text-tv-purple-dark"
+                  }`}
+                  aria-hidden="true"
+                />
                 <span>{category.label}</span>
               </button>
             );
