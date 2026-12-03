@@ -228,16 +228,82 @@ describe("PlaceDetailsModal", () => {
     expect(screen.queryByTestId("place-details-logo-strip")).not.toBeInTheDocument();
     expect(screen.queryByText(/realização e apoio/i)).not.toBeInTheDocument();
 
-    // Minimal place keeps top video placeholder and editorial grid without iframe, img, or logo strip
+    // Place with photo and no video shows top hero image instead of video placeholder
+    const PHOTO_ONLY_PLACE: Local = {
+      ...MINIMAL_PLACE,
+      midia: {
+        fotos: [
+          {
+            url: "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E",
+            alt: "Fachada do Núcleo Comunitário",
+          },
+        ],
+      },
+    };
+    rerender(
+      <PlaceDetailsModal place={PHOTO_ONLY_PLACE} isOpen={true} onClose={vi.fn()} />,
+    );
+    expect(screen.queryByTestId("place-details-video-section")).not.toBeInTheDocument();
+    expect(screen.queryByText(/breve vídeo de apresentação/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId("place-details-hero-image")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Fachada do Núcleo Comunitário" }),
+    ).toBeInTheDocument();
+    expect(document.querySelector("iframe")).toBeNull();
+
+    // Minimal place without video or photo omits video placeholder and keeps editorial grid
     rerender(
       <PlaceDetailsModal place={MINIMAL_PLACE} isOpen={true} onClose={vi.fn()} />,
     );
-    expect(screen.getByTestId("place-details-video-section")).toHaveTextContent(
-      /vídeo de apresentação/i,
-    );
+    expect(screen.queryByTestId("place-details-video-section")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("place-details-hero-image")).not.toBeInTheDocument();
+    expect(screen.queryByText(/breve vídeo de apresentação/i)).not.toBeInTheDocument();
     expect(screen.getByTestId("place-details-editorial-grid")).toBeInTheDocument();
     expect(screen.queryByTestId("place-details-logo-strip")).not.toBeInTheDocument();
     expect(document.querySelector("iframe")).toBeNull();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("renders optional destaqueLink callout with text and >=44px navigation button when configured", () => {
+    const placeWithFeaturedLink: Local = {
+      ...FULL_PLACE,
+      destaqueLink: {
+        texto: "Conheça nossas mulheres e as histórias do coletivo.",
+        botaoTexto: "Conheça nossas mulheres",
+        href: "/vaca-profana/mulheres",
+      },
+    };
+
+    render(
+      <PlaceDetailsModal
+        place={placeWithFeaturedLink}
+        isOpen={true}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const featuredLink = screen.getByTestId("place-details-featured-link");
+    const videoSection = screen.getByTestId("place-details-video-section");
+    const editorialGrid = screen.getByTestId("place-details-editorial-grid");
+    expect(featuredLink).toBeInTheDocument();
+    expect(
+      Boolean(
+        videoSection.compareDocumentPosition(featuredLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(
+      Boolean(
+        featuredLink.compareDocumentPosition(editorialGrid) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(
+      screen.getByText("Conheça nossas mulheres e as histórias do coletivo."),
+    ).toBeInTheDocument();
+
+    const ctaLink = screen.getByRole("link", { name: /conheça nossas mulheres/i });
+    expect(ctaLink).toHaveAttribute("href", "/vaca-profana/mulheres");
+    expect(ctaLink.className).toContain("min-h-11");
   });
 });

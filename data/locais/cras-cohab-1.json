@@ -18,11 +18,19 @@
     "assistencia-social",
     "beneficios-sociais"
   ],
+  "midia": {
+    "fotos": [
+      {
+        "url": "/locais/cras-cohab-1.webp",
+        "alt": "Fachada do CRAS COHAB I em Belo Jardim"
+      }
+    ]
+  },
   "autorizacao": {
     "status": "ativa",
     "responsavelNome": "Coordenação do CRAS COHAB I de Belo Jardim",
     "dataConsentimento": "2026-11-30",
     "termosVersao": "1.0",
-    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario e telefone"
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario, telefone e midia"
   }
 }

@@ -18,11 +18,19 @@
     "pre-natal",
     "exames-preventivos"
   ],
+  "midia": {
+    "fotos": [
+      {
+        "url": "/locais/clinica-da-mulher-conceicao-moura.webp",
+        "alt": "Fachada da Clínica Materno Infantil Conceição Moura em Belo Jardim"
+      }
+    ]
+  },
   "autorizacao": {
     "status": "ativa",
     "responsavelNome": "Secretaria Municipal de Saúde de Belo Jardim",
     "dataConsentimento": "2026-11-30",
     "termosVersao": "1.0",
-    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario e telefone"
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario, telefone e midia"
   }
 }

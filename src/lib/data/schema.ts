@@ -85,6 +85,18 @@ export const FotoMidiaSchema = z.object({
   alt: z.string().min(1, "Texto alternativo (alt) da foto é obrigatório"),
 });
 
+export const DestaqueLinkSchema = z.object({
+  texto: z.string().min(1, "Texto da chamada é obrigatório"),
+  botaoTexto: z.string().min(1, "Texto do botão é obrigatório"),
+  href: z
+    .string()
+    .min(1, "Link de destino é obrigatório")
+    .refine(
+      (value) => value.startsWith("/"),
+      "Link de destaque deve ser uma rota interna iniciada por '/'",
+    ),
+});
+
 const YOUTUBE_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
 
 export function extractYoutubeVideoId(value: string): string | null {
@@ -211,6 +223,7 @@ export const LocalSchema = z.object({
   instagram: z.string().min(1).optional(),
   tags: z.array(z.string().min(1)).optional(),
   midia: MidiaSchema.optional(),
+  destaqueLink: DestaqueLinkSchema.optional(),
 });
 
 export type Local = z.infer<typeof LocalSchema>;

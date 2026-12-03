@@ -2,8 +2,8 @@
   "id": "vaca-profana-centro-cultural",
   "nome": "Vaca Profana — Centro Cultural",
   "categoria": "arte-cultura",
-  "descricaoCurta": "Espaço de promoção da cultura popular, com foco no apoio, fortalecimento e cuidado às mulheres e ao meio ambiente.",
-  "descricaoCompleta": "Centro cultural dedicado à promoção da cultura popular em Belo Jardim, atuando também no apoio, fortalecimento e cuidado às mulheres, ao meio ambiente e a questões comunitárias.",
+  "descricaoCurta": "Coletivo cultural e bloco carnavalesco de Belo Jardim, referência em cultura popular, resistência cultural e educação ambiental.",
+  "descricaoCompleta": "É um coletivo cultural e bloco carnavalesco de Belo Jardim, muito conhecido na cidade.\n\nEle mantém viva a cultura popular no Carnaval e na Festa das Marocas, participando do Grande Encontro de Blocos com o Boi da Gente e o Boi Brazinha, com fantasias, música, dança e humor.\n\nAlém da festa, faz projetos de preservação e educação ambiental, e é símbolo de resistência cultural e identidade belo-jardinense: arte feita na rua, com o povo e para o povo.",
   "distrito": "Sede",
   "endereco": "Sede, Belo Jardim - PE",
   "coordinates": [
@@ -17,7 +17,18 @@
     "meio-ambiente"
   ],
   "midia": {
+    "fotos": [
+      {
+        "url": "/locais/vaca-profana-centro-cultural.webp",
+        "alt": "Fachada do Centro Cultural Vaca Profana em Belo Jardim"
+      }
+    ],
     "youtubeVideoId": "g5MLMGfm0Qg"
+  },
+  "destaqueLink": {
+    "texto": "Conheça nossas mulheres e as histórias que fortalecem o Centro Cultural Vaca Profana.",
+    "botaoTexto": "Conheça nossas mulheres",
+    "href": "/vaca-profana/mulheres"
   },
   "autorizacao": {
     "status": "ativa",

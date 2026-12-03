@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRight,
   AtSign,
   Clock,
   Globe,
@@ -8,9 +9,10 @@ import {
   MessageCircle,
   Navigation,
   Phone,
-  Play,
+  Users,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Local } from "@/lib/data/schema";
 import { useFocusRestore } from "@/lib/hooks/useFocusRestore";
@@ -109,6 +111,7 @@ export function PlaceDetailsModal({
   const secondaryPhoto =
     fotos.length > 1 ? fotos[(activePhotoIndex + 1) % fotos.length] : null;
   const youtubeVideoId = place.midia?.youtubeVideoId;
+  const showHeroPhoto = !youtubeVideoId && Boolean(activePhoto);
   const directionsUrl = buildGoogleMapsDirectionsUrl(place.coordinates);
   const hasAnyContact = Boolean(
     place.telefone || place.whatsapp || place.instagram || place.site,
@@ -151,51 +154,128 @@ export function PlaceDetailsModal({
         </div>
 
         <div className="flex-1 space-y-8 overflow-y-auto px-5 pt-2 pb-6 sm:px-8 sm:pb-8">
-          {/* Bloco 1: Vídeo de apresentação no topo em largura total */}
-          <section
-            data-testid="place-details-video-section"
-            aria-label="Vídeo de apresentação"
-            className="space-y-2"
-          >
-            {youtubeVideoId ? (
-              <>
-                <div className="overflow-hidden rounded-xl border-2 border-tv-purple-deep bg-tv-purple-dark shadow-md">
-                  <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}`}
-                    title={`Vídeo de apresentação: ${place.nome}`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    loading="lazy"
-                    className="aspect-video w-full border-0"
-                  />
+          {/* Bloco 1: Vídeo de apresentação (quando disponível) ou foto principal em destaque */}
+          {youtubeVideoId ? (
+            <section
+              data-testid="place-details-video-section"
+              aria-label="Vídeo de apresentação"
+              className="space-y-2"
+            >
+              <div className="overflow-hidden rounded-xl border-2 border-tv-purple-deep bg-tv-purple-dark shadow-md">
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}`}
+                  title={`Vídeo de apresentação: ${place.nome}`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  loading="lazy"
+                  className="aspect-video w-full border-0"
+                />
+              </div>
+              <p className="text-xs font-medium text-tv-purple-dark">
+                Reprodução via youtube-nocookie.com (modo de privacidade avançada).
+              </p>
+            </section>
+          ) : showHeroPhoto && activePhoto ? (
+            <section
+              data-testid="place-details-hero-image"
+              aria-label="Foto do espaço"
+              className="space-y-3"
+            >
+              <figure className="overflow-hidden rounded-xl border-2 border-tv-purple-deep bg-tv-cream-mint shadow-md">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={activePhoto.url}
+                  alt={activePhoto.alt}
+                  className="max-h-[28rem] w-full bg-tv-cream-warm object-contain"
+                />
+                <figcaption className="border-t border-tv-lavender/60 bg-tv-cream-warm px-4 py-2.5 text-xs font-medium text-tv-purple-dark">
+                  {activePhoto.alt}
+                </figcaption>
+              </figure>
+
+              {fotos.length > 1 ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wide text-tv-purple-dark">
+                      Fotos do espaço
+                    </span>
+                    <span className="text-xs font-semibold text-tv-purple-dark">
+                      Foto {activePhotoIndex + 1} de {fotos.length}
+                    </span>
+                  </div>
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="Miniaturas da galeria"
+                  >
+                    {fotos.map((foto, index) => {
+                      const isSelected = index === activePhotoIndex;
+                      return (
+                        <button
+                          key={`${place.id}-hero-foto-${index}`}
+                          type="button"
+                          aria-pressed={isSelected}
+                          aria-label={`Ver foto ${index + 1} de ${fotos.length}: ${foto.alt}`}
+                          onClick={() =>
+                            setPhotoSelection({ placeId: place.id, index })
+                          }
+                          className={`min-h-11 min-w-11 overflow-hidden rounded-lg border-2 p-0.5 transition-colors ${
+                            isSelected
+                              ? "border-tv-coral bg-tv-cream-butter"
+                              : "border-tv-lavender bg-tv-cream-warm hover:border-tv-purple-dark"
+                          }`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={foto.url}
+                            alt=""
+                            aria-hidden="true"
+                            className="h-10 w-16 rounded object-cover"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <p className="text-xs font-medium text-tv-purple-dark">
-                  Reprodução via youtube-nocookie.com (modo de privacidade avançada).
-                </p>
-              </>
-            ) : (
-              <div className="flex aspect-[21/8] min-h-40 w-full flex-col items-center justify-center gap-3 rounded-xl bg-tv-purple-dark px-6 text-center text-tv-cream-mint shadow-md">
-                <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-tv-cream-warm/90 shadow-inner">
-                  <Play
-                    className="h-8 w-8 translate-x-0.5 text-tv-purple-deep"
-                    aria-hidden="true"
-                  />
+              ) : null}
+            </section>
+          ) : null}
+
+          {/* Chamada em destaque logo abaixo do vídeo/capa (ex.: página das mulheres do coletivo) */}
+          {place.destaqueLink ? (
+            <section
+              data-testid="place-details-featured-link"
+              aria-label={place.destaqueLink.botaoTexto}
+              className="flex flex-col gap-4 rounded-xl border-2 border-tv-purple-deep/30 bg-tv-cream-warm p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            >
+              <div className="flex items-center gap-3">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tv-purple-deep text-tv-amber shadow-xs">
+                  <Users className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <p className="text-sm font-semibold text-tv-cream-warm">
-                  Breve vídeo de apresentação em produção
+                <p className="text-sm font-semibold leading-snug text-tv-purple-deep sm:text-base">
+                  {place.destaqueLink.texto}
                 </p>
               </div>
-            )}
-          </section>
+              <Link
+                href={place.destaqueLink.href}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-tv-purple-deep px-4 py-2.5 text-sm font-bold text-tv-cream-mint shadow-xs transition-colors hover:bg-tv-purple-dark"
+              >
+                <span>{place.destaqueLink.botaoTexto}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-tv-amber" aria-hidden="true" />
+              </Link>
+            </section>
+          ) : null}
 
           {/* Blocos 2 e 3: Grade editorial alternada (texto + imagem lado a lado) */}
           <div
             data-testid="place-details-editorial-grid"
             className="space-y-8"
           >
-            {/* Linha 1: Título e história à esquerda | Foto/galeria principal à direita */}
+            {/* Linha 1: Título e história à esquerda | Foto/galeria principal à direita (quando não exibida no topo) */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start">
-              <div className="space-y-4 md:col-span-6">
+              <div
+                className={`space-y-4 ${showHeroPhoto ? "md:col-span-12" : "md:col-span-6"}`}
+              >
                 <header className="space-y-3">
                   <h2
                     id={titleId}
@@ -209,7 +289,7 @@ export function PlaceDetailsModal({
                   />
                 </header>
 
-                <p className="text-base leading-relaxed text-tv-purple-deep">
+                <p className="whitespace-pre-line text-base leading-relaxed text-tv-purple-deep">
                   {place.descricaoCompleta ?? place.descricaoCurta}
                 </p>
 
@@ -219,87 +299,89 @@ export function PlaceDetailsModal({
                 />
               </div>
 
-              <div className="space-y-3 md:col-span-6">
-                {activePhoto ? (
-                  <section aria-label="Galeria de fotos" className="space-y-3">
-                    <figure className="overflow-hidden rounded-xl border border-tv-lavender bg-tv-cream-mint shadow-xs">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={activePhoto.url}
-                        alt={activePhoto.alt}
-                        className="aspect-[16/10] w-full object-cover"
-                      />
-                      <figcaption className="border-t border-tv-lavender/60 bg-tv-cream-warm px-3.5 py-2 text-xs font-medium text-tv-purple-dark">
-                        {activePhoto.alt}
-                      </figcaption>
-                    </figure>
+              {!showHeroPhoto ? (
+                <div className="space-y-3 md:col-span-6">
+                  {activePhoto ? (
+                    <section aria-label="Galeria de fotos" className="space-y-3">
+                      <figure className="overflow-hidden rounded-xl border border-tv-lavender bg-tv-cream-mint shadow-xs">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={activePhoto.url}
+                          alt={activePhoto.alt}
+                          className="aspect-[16/10] w-full object-cover"
+                        />
+                        <figcaption className="border-t border-tv-lavender/60 bg-tv-cream-warm px-3.5 py-2 text-xs font-medium text-tv-purple-dark">
+                          {activePhoto.alt}
+                        </figcaption>
+                      </figure>
 
-                    {fotos.length > 1 ? (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wide text-tv-purple-dark">
-                            Fotos do espaço
-                          </span>
-                          <span className="text-xs font-semibold text-tv-purple-dark">
-                            Foto {activePhotoIndex + 1} de {fotos.length}
-                          </span>
+                      {fotos.length > 1 ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wide text-tv-purple-dark">
+                              Fotos do espaço
+                            </span>
+                            <span className="text-xs font-semibold text-tv-purple-dark">
+                              Foto {activePhotoIndex + 1} de {fotos.length}
+                            </span>
+                          </div>
+                          <div
+                            className="flex flex-wrap gap-2"
+                            role="group"
+                            aria-label="Miniaturas da galeria"
+                          >
+                            {fotos.map((foto, index) => {
+                              const isSelected = index === activePhotoIndex;
+                              return (
+                                <button
+                                  key={`${place.id}-foto-${index}`}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  aria-label={`Ver foto ${index + 1} de ${fotos.length}: ${foto.alt}`}
+                                  onClick={() =>
+                                    setPhotoSelection({ placeId: place.id, index })
+                                  }
+                                  className={`min-h-11 min-w-11 overflow-hidden rounded-lg border-2 p-0.5 transition-colors ${
+                                    isSelected
+                                      ? "border-tv-coral bg-tv-cream-butter"
+                                      : "border-tv-lavender bg-tv-cream-warm hover:border-tv-purple-dark"
+                                  }`}
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={foto.url}
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="h-10 w-16 rounded object-cover"
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                        <div
-                          className="flex flex-wrap gap-2"
-                          role="group"
-                          aria-label="Miniaturas da galeria"
-                        >
-                          {fotos.map((foto, index) => {
-                            const isSelected = index === activePhotoIndex;
-                            return (
-                              <button
-                                key={`${place.id}-foto-${index}`}
-                                type="button"
-                                aria-pressed={isSelected}
-                                aria-label={`Ver foto ${index + 1} de ${fotos.length}: ${foto.alt}`}
-                                onClick={() =>
-                                  setPhotoSelection({ placeId: place.id, index })
-                                }
-                                className={`min-h-11 min-w-11 overflow-hidden rounded-lg border-2 p-0.5 transition-colors ${
-                                  isSelected
-                                    ? "border-tv-coral bg-tv-cream-butter"
-                                    : "border-tv-lavender bg-tv-cream-warm hover:border-tv-purple-dark"
-                                }`}
-                              >
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                  src={foto.url}
-                                  alt=""
-                                  aria-hidden="true"
-                                  className="h-10 w-16 rounded object-cover"
-                                />
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ) : null}
-                  </section>
-                ) : (
-                  <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/80 p-6 text-center">
-                    <span
-                      style={{
-                        backgroundColor: category.markerBg,
-                        color: category.markerIconColor,
-                      }}
-                      className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-tv-purple-deep shadow-xs"
-                    >
-                      <CategoryIcon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <p className="text-sm font-bold text-tv-purple-deep">
-                      {category.label} · {place.distrito}
-                    </p>
-                    <p className="text-xs font-medium text-tv-purple-dark">
-                      Imagens do espaço em breve
-                    </p>
-                  </div>
-                )}
-              </div>
+                      ) : null}
+                    </section>
+                  ) : (
+                    <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/80 p-6 text-center">
+                      <span
+                        style={{
+                          backgroundColor: category.markerBg,
+                          color: category.markerIconColor,
+                        }}
+                        className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-tv-purple-deep shadow-xs"
+                      >
+                        <CategoryIcon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <p className="text-sm font-bold text-tv-purple-deep">
+                        {category.label} · {place.distrito}
+                      </p>
+                      <p className="text-xs font-medium text-tv-purple-dark">
+                        Imagens do espaço em breve
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : null}
             </div>
 
             {/* Linha 2 (alternada): Imagem/contexto visual à esquerda | Informações, contatos e rota à direita */}

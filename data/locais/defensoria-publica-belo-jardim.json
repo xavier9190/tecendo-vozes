@@ -19,11 +19,19 @@
     "direito-de-familia",
     "direitos"
   ],
+  "midia": {
+    "fotos": [
+      {
+        "url": "/locais/defensoria-publica-belo-jardim.webp",
+        "alt": "Fachada da Defensoria Pública de Pernambuco — Núcleo Belo Jardim"
+      }
+    ]
+  },
   "autorizacao": {
     "status": "ativa",
     "responsavelNome": "Núcleo Regional da Defensoria Pública de Pernambuco em Belo Jardim",
     "dataConsentimento": "2026-11-30",
     "termosVersao": "1.0",
-    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario, telefone e site"
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, horario, telefone, site e midia"
   }
 }
