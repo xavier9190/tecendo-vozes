@@ -44,7 +44,7 @@ describe("ThreeDotsMenu", () => {
     expect(hiddenOnMobileTrigger.className).toContain("md:flex");
   });
 
-  it("opens a blurred overlay with exactly 2 primary buttons ('Sobre nós' and 'Denuncie')", () => {
+  it("opens a blurred overlay with 3 primary buttons ('Sobre nós', 'Faça depoimento', and 'Denuncie')", () => {
     render(<ControlledMenuHarness />);
     const trigger = screen.getByRole("button", {
       name: "Abrir menu de informações e denúncia",
@@ -68,11 +68,13 @@ describe("ThreeDotsMenu", () => {
     expect(dialog.className).toContain("animate-tv-menu-grow");
 
     const buttons = within(dialog).getAllByRole("button");
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(3);
     expect(buttons[0]).toHaveAccessibleName(/sobre nós/i);
-    expect(buttons[1]).toHaveAccessibleName(/denuncie/i);
+    expect(buttons[1]).toHaveAccessibleName(/faça depoimento/i);
+    expect(buttons[2]).toHaveAccessibleName(/denuncie/i);
     expect(buttons[0].className).toContain("min-h-11");
     expect(buttons[1].className).toContain("min-h-11");
+    expect(buttons[2].className).toContain("min-h-11");
   });
 
   it("reveals 'Sobre nós' project/LGPD info and legal links, with a back button", () => {
@@ -96,6 +98,7 @@ describe("ThreeDotsMenu", () => {
 
     const heroBanner = screen.getByTestId("about-hero-banner");
     const editorialGrid = screen.getByTestId("about-editorial-grid");
+    const teamCast = screen.getByTestId("about-team-cast");
     const logoStrip = screen.getByTestId("about-logo-strip");
     expect(
       Boolean(
@@ -105,16 +108,41 @@ describe("ThreeDotsMenu", () => {
     ).toBe(true);
     expect(
       Boolean(
-        editorialGrid.compareDocumentPosition(logoStrip) &
+        editorialGrid.compareDocumentPosition(teamCast) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(
+      Boolean(
+        teamCast.compareDocumentPosition(logoStrip) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ),
     ).toBe(true);
 
     expect(dialog).toHaveTextContent(/tecendo vozes/i);
     expect(dialog).toHaveTextContent(/belo jardim/i);
+    expect(dialog).toHaveTextContent(/quem somos/i);
+    expect(dialog).toHaveTextContent(/eixos de atuação e entregas/i);
+    expect(dialog).toHaveTextContent(/instituições envolvidas/i);
+    expect(dialog).toHaveTextContent(/equipe executora/i);
+    expect(dialog).toHaveTextContent(/FACEPE/);
+    expect(dialog).toHaveTextContent(/Edryelle Maria da Silva/);
+    expect(dialog).toHaveTextContent(/Adilza Cristina da Silva Galvão/);
+    expect(dialog).toHaveTextContent(/Pedro Henrique Reis Xavier/);
+    expect(dialog).toHaveTextContent(/Nicole Evellyn de Freitas Muniz/);
+    expect(dialog).toHaveTextContent(/Anthony Kaique Fernandes Omena/);
+    expect(dialog).toHaveTextContent(/Weverton Danillo Santos Alves/);
     expect(dialog).not.toHaveTextContent(/pedro xavier/i);
     expect(dialog).toHaveTextContent(/zero cookies/i);
     expect(logoStrip).toHaveTextContent(/régua de logos/i);
+
+    const castCards = within(teamCast).getAllByTestId("about-team-cast-card");
+    expect(castCards).toHaveLength(14);
+    const castScrollBtn = within(teamCast).getByRole("button", {
+      name: /avançar lista de pessoas do projeto/i,
+    });
+    expect(castScrollBtn.className).toContain("min-h-11");
+    expect(castScrollBtn.className).toContain("min-w-11");
 
     expect(screen.getByRole("link", { name: /política de privacidade/i })).toHaveAttribute(
       "href",
@@ -126,7 +154,27 @@ describe("ThreeDotsMenu", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /voltar/i }));
-    expect(within(screen.getByRole("dialog")).getAllByRole("button")).toHaveLength(2);
+    expect(within(screen.getByRole("dialog")).getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("reveals an 'Em construção' view when clicking 'Faça depoimento' with a >=44px back button", () => {
+    render(<ControlledMenuHarness />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Abrir menu de informações e denúncia" }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /faça depoimento/i }));
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(/em construção/i);
+    expect(dialog).toHaveTextContent(/faça depoimento/i);
+
+    const backBtn = within(dialog).getByRole("button", { name: /voltar/i });
+    expect(backBtn.className).toContain("min-h-11");
+    expect(backBtn.className).toContain("min-w-11");
+
+    fireEvent.click(backBtn);
+    expect(within(screen.getByRole("dialog")).getAllByRole("button")).toHaveLength(3);
   });
 
   it("reveals 'Denuncie' emergency channels, tel: links, WhatsApp 180, and disclaimer", () => {
@@ -154,7 +202,7 @@ describe("ThreeDotsMenu", () => {
     expect(whatsapp).toHaveAttribute("href", "https://wa.me/556196100180");
 
     fireEvent.click(screen.getByRole("button", { name: /voltar/i }));
-    expect(within(screen.getByRole("dialog")).getAllByRole("button")).toHaveLength(2);
+    expect(within(screen.getByRole("dialog")).getAllByRole("button")).toHaveLength(3);
   });
 
   it("closes on backdrop click or Escape and restores focus to the trigger button", () => {

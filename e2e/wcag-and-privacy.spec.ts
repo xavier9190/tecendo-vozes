@@ -156,6 +156,7 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
     await expect(page.getByText(/locais encontrados/i)).toHaveCount(0);
     await expect(page.getByRole("button", { name: /visão em lista/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /voltar ao centro/i })).toHaveCount(0);
+    await expect(page.getByTestId("map-theme-switch")).toHaveCount(0);
 
     await expectTouchTargetAtLeast44Px(
       page.getByRole("searchbox", { name: /buscar locais por nome/i }),
@@ -168,10 +169,6 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
     await expectTouchTargetAtLeast44Px(
       page.getByRole("button", { name: /minha localização aproximada/i }),
       "Geolocation button",
-    );
-    await expectTouchTargetAtLeast44Px(
-      page.getByTestId("map-theme-switch"),
-      "Map theme switch",
     );
 
     const categoryGroup = page.getByRole("group", { name: /filtrar por categoria/i });
@@ -284,9 +281,10 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
 
     const menuDialog = page.getByRole("dialog", { name: /menu de informações e denúncia/i });
     const menuButtons = menuDialog.getByRole("button");
-    await expect(menuButtons).toHaveCount(2);
+    await expect(menuButtons).toHaveCount(3);
     await expect(menuButtons.nth(0)).toHaveAccessibleName(/sobre nós/i);
-    await expect(menuButtons.nth(1)).toHaveAccessibleName(/denuncie/i);
+    await expect(menuButtons.nth(1)).toHaveAccessibleName(/faça depoimento/i);
+    await expect(menuButtons.nth(2)).toHaveAccessibleName(/denuncie/i);
 
     // Escape closes ThreeDotsMenu and restores focus
     await page.keyboard.press("Escape");
@@ -472,21 +470,11 @@ test.describe("Tecendo Vozes — WCAG 2.1 AA, Keyboard Navigation & Zero-Trackin
 
     const searchRegion = page.getByRole("search", { name: /busca e filtros de locais/i });
     const geoBtn = page.getByRole("button", { name: /minha localização aproximada/i });
-    const themeSwitch = page.getByTestId("map-theme-switch");
     const miniMap = page.getByTestId("pernambuco-minimap");
     const threeDotsTrigger = page.getByTestId("three-dots-trigger");
 
     // SearchAndFilters must never overlap map controls on either mobile or desktop
     await expectNonOverlapping(searchRegion, "SearchAndFilters", geoBtn, "Geolocation button");
-    await expectNonOverlapping(searchRegion, "SearchAndFilters", themeSwitch, "Map theme switch");
-
-    // Toggle Original <-> Rosa map theme switch without storage writes
-    await expect(themeSwitch).toHaveAttribute("aria-checked", "false");
-    await themeSwitch.click();
-    await expect(themeSwitch).toHaveAttribute("aria-checked", "true");
-    await themeSwitch.click();
-    await expect(themeSwitch).toHaveAttribute("aria-checked", "false");
-    await expectZeroClientStorageAndCookies(page, "after map theme switch");
 
     // Search for Vaca Profana to uncluster its marker, open PlacePreview, then clear search
     const searchInput = page.getByRole("searchbox", { name: /buscar locais por nome/i });

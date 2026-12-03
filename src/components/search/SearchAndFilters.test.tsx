@@ -80,4 +80,30 @@ describe("SearchAndFilters", () => {
     fireEvent.click(within(filterGroup).getByRole("button", { name: "Proteção e apoio" }));
     expect(onToggleCategory).toHaveBeenCalledWith("protecao-apoio");
   });
+
+  it("renders the 'defesa pessoal' pill button before the category filters and invokes onOpenSelfDefense", () => {
+    const onOpenSelfDefense = vi.fn();
+    render(
+      <SearchAndFilters
+        query=""
+        onQueryChange={vi.fn()}
+        selectedCategories={new Set<CategoryId>()}
+        onToggleCategory={vi.fn()}
+        onOpenSelfDefense={onOpenSelfDefense}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "defesa pessoal" });
+    expect(button).toBeInTheDocument();
+    expect(button.className).toContain("min-h-11");
+    expect(button.className).toContain("rounded-full");
+    expect(button.className).toContain("bg-[#000000]");
+    expect(button.className).toContain("text-[#ffffff]");
+
+    fireEvent.click(button);
+    expect(onOpenSelfDefense).toHaveBeenCalledTimes(1);
+
+    const filterGroup = screen.getByRole("group", { name: /filtrar por categoria/i });
+    expect(within(filterGroup).queryByRole("button", { name: "defesa pessoal" })).not.toBeInTheDocument();
+  });
 });

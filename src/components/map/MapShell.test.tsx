@@ -141,7 +141,6 @@ const SAMPLE_PLACES: Local[] = [
     distrito: "Sede",
     endereco: "Rua Coronel Antônio Marinho, 145",
     coordinates: [-36.424, -8.3358],
-    verificado: true,
   },
 ];
 
@@ -355,7 +354,6 @@ const MULTI_PLACES: Local[] = [
     distrito: "Sede",
     endereco: "Rua Pedro Firmino, 88",
     coordinates: [-36.4292, -8.3298],
-    verificado: true,
   },
   {
     id: "casa-artesas-agua-fria",
@@ -365,7 +363,6 @@ const MULTI_PLACES: Local[] = [
     distrito: "Água Fria",
     endereco: "Rua da Matriz, 32",
     coordinates: [-36.3554, -8.3852],
-    verificado: true,
   },
 ];
 
@@ -439,5 +436,20 @@ describe("MapShell search and category filters", () => {
     expect(pushStateSpy).not.toHaveBeenCalled();
     expect(replaceStateSpy).not.toHaveBeenCalled();
     expect(window.location.href).toBe(initialHref);
+  });
+
+  it("opens an 'Em construção' modal when clicking 'defesa pessoal' and closes on Escape", async () => {
+    const user = userEvent.setup();
+    render(<MapShell places={MULTI_PLACES} />);
+
+    await user.click(screen.getByRole("button", { name: "defesa pessoal" }));
+
+    const dialog = screen.getByTestId("under-construction-dialog");
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/em construção/i);
+    expect(dialog).toHaveTextContent(/defesa pessoal/i);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("under-construction-dialog")).not.toBeInTheDocument();
   });
 });
