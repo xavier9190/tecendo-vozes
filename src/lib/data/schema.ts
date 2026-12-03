@@ -210,8 +210,6 @@ export const LocalSchema = z.object({
   site: z.url("URL do site inválida").optional(),
   instagram: z.string().min(1).optional(),
   tags: z.array(z.string().min(1)).optional(),
-  verificado: z.boolean(),
-  dataVerificacao: IsoDateSchema.optional(),
   midia: MidiaSchema.optional(),
 });
 

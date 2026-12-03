@@ -19,8 +19,6 @@ const FULL_PLACE: Local = {
   whatsapp: "5581993104422",
   instagram: "@artesasaguafria",
   site: "https://artesasaguafria.example.org",
-  verificado: true,
-  dataVerificacao: "2026-10-30",
   midia: {
     fotos: [
       {
@@ -44,13 +42,12 @@ const MINIMAL_PLACE: Local = {
   distrito: "Sede",
   endereco: "Rua Projetada 12, 54, Cohab I, Belo Jardim - PE",
   coordinates: [-36.4335, -8.3412],
-  verificado: false,
 };
 
 afterEach(cleanup);
 
 describe("PlaceDetailsModal", () => {
-  it("renders nothing when closed and renders accessible dialog with full details, contacts, verification date, and Como chegar when open", () => {
+  it("renders nothing when closed and renders accessible dialog with full details, contacts, and Como chegar when open", () => {
     const { rerender } = render(
       <PlaceDetailsModal place={FULL_PLACE} isOpen={false} onClose={vi.fn()} />,
     );
@@ -75,7 +72,8 @@ describe("PlaceDetailsModal", () => {
     expect(
       screen.getByText(FULL_PLACE.horarioFuncionamento!),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Local verificado em 30\/10\/2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/local verificado/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/aguardando verificação/i)).not.toBeInTheDocument();
 
     const phoneLink = screen.getByRole("link", { name: /\(81\) 3726-1040/ });
     expect(phoneLink).toHaveAttribute("href", "tel:8137261040");
@@ -110,7 +108,8 @@ describe("PlaceDetailsModal", () => {
 
     expect(screen.getByText(MINIMAL_PLACE.descricaoCurta)).toBeInTheDocument();
     expect(screen.getByText("Horário não informado")).toBeInTheDocument();
-    expect(screen.getByText(/aguardando verificação/i)).toBeInTheDocument();
+    expect(screen.queryByText(/aguardando verificação/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/local verificado/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /whatsapp/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /site oficial/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
@@ -205,7 +204,7 @@ describe("PlaceDetailsModal", () => {
     }
   });
 
-  it("renders editorial layout with top video banner, side-by-side grid, and bottom logo strip in order", () => {
+  it("renders editorial layout with top video banner and side-by-side grid in order without footer logo strip", () => {
     const { rerender } = render(
       <PlaceDetailsModal place={FULL_PLACE} isOpen={true} onClose={vi.fn()} />,
     );
@@ -219,7 +218,6 @@ describe("PlaceDetailsModal", () => {
 
     const videoSection = screen.getByTestId("place-details-video-section");
     const editorialGrid = screen.getByTestId("place-details-editorial-grid");
-    const logoStrip = screen.getByTestId("place-details-logo-strip");
 
     expect(
       Boolean(
@@ -227,16 +225,10 @@ describe("PlaceDetailsModal", () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ),
     ).toBe(true);
-    expect(
-      Boolean(
-        editorialGrid.compareDocumentPosition(logoStrip) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ).toBe(true);
-    expect(logoStrip).toHaveTextContent(/tecendo vozes/i);
-    expect(logoStrip).toHaveTextContent(/régua de logos/i);
+    expect(screen.queryByTestId("place-details-logo-strip")).not.toBeInTheDocument();
+    expect(screen.queryByText(/realização e apoio/i)).not.toBeInTheDocument();
 
-    // Minimal place keeps top video placeholder, editorial grid, and logo strip without iframe or img
+    // Minimal place keeps top video placeholder and editorial grid without iframe, img, or logo strip
     rerender(
       <PlaceDetailsModal place={MINIMAL_PLACE} isOpen={true} onClose={vi.fn()} />,
     );
@@ -244,7 +236,7 @@ describe("PlaceDetailsModal", () => {
       /vídeo de apresentação/i,
     );
     expect(screen.getByTestId("place-details-editorial-grid")).toBeInTheDocument();
-    expect(screen.getByTestId("place-details-logo-strip")).toBeInTheDocument();
+    expect(screen.queryByTestId("place-details-logo-strip")).not.toBeInTheDocument();
     expect(document.querySelector("iframe")).toBeNull();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });

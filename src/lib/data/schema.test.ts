@@ -17,8 +17,6 @@ function makeValidLocal(overrides: Partial<Local> = {}): Local {
     distrito: "Sede",
     endereco: "Rua Coronel Antônio Marinho, 120, Centro, Belo Jardim - PE",
     coordinates: [-36.424, -8.3358],
-    verificado: true,
-    dataVerificacao: "2026-10-15",
     ...overrides,
   };
 }

@@ -28,7 +28,6 @@ describe("scripts/validate-data.ts — trava de build", () => {
         distrito: "Sede",
         endereco: "Rua Teste, 1",
         coordinates: [-36.424, -8.3358],
-        verificado: true,
         autorizacao: {
           status: "pendente",
           responsavelNome: "Teste",

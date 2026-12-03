@@ -14,7 +14,6 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import type { Local } from "@/lib/data/schema";
 import { useFocusRestore } from "@/lib/hooks/useFocusRestore";
-import { PROJECT_INFO } from "@/lib/project-info";
 import { getCategoryToken } from "@/lib/theme/categories";
 import {
   PlaceBadges,
@@ -138,7 +137,7 @@ export function PlaceDetailsModal({
         className="relative flex h-dvh max-h-dvh w-full flex-col overflow-hidden rounded-none border-0 border-tv-purple-deep bg-[#ede7f2] text-tv-purple-deep shadow-2xl md:h-auto md:max-h-[92dvh] md:w-[60vw] md:min-w-[600px] md:rounded-2xl md:border-2"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-4 pb-2 sm:px-8 sm:pt-5">
-          <PlaceBadges place={place} showVerificationDate />
+          <PlaceBadges place={place} />
 
           <button
             ref={closeButtonRef}
@@ -482,36 +481,6 @@ export function PlaceDetailsModal({
               </div>
             </div>
           </div>
-
-          {/* Bloco 4: Régua de logo no fim da página */}
-          <footer
-            data-testid="place-details-logo-strip"
-            aria-label="Régua de logos e realização"
-            className="rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/95 px-5 py-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-tv-purple-deep text-xs font-extrabold text-tv-cream-mint"
-                >
-                  TV
-                </span>
-                <div>
-                  <p className="text-sm font-extrabold leading-tight text-tv-purple-deep">
-                    {PROJECT_INFO.name}
-                  </p>
-                  <p className="text-xs font-medium text-tv-purple-dark">
-                    {PROJECT_INFO.subtitle}
-                  </p>
-                </div>
-              </div>
-
-              <span className="rounded-full border border-tv-lavender bg-tv-cream-mint px-3 py-1 text-xs font-semibold text-tv-purple-dark">
-                Realização e Apoio · Régua de logos
-              </span>
-            </div>
-          </footer>
         </div>
       </div>
     </div>
