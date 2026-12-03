@@ -231,7 +231,6 @@ const SAMPLE_PLACES: Local[] = [
     distrito: "Sede",
     endereco: "Rua Coronel Antônio Marinho, 145",
     coordinates: [-36.424, -8.3358],
-    verificado: true,
   },
   {
     id: "casa-artesas",
@@ -241,7 +240,6 @@ const SAMPLE_PLACES: Local[] = [
     distrito: "Água Fria",
     endereco: "Rua da Matriz, 32",
     coordinates: [-36.3554, -8.3852],
-    verificado: true,
   },
 ];
 
@@ -496,36 +494,12 @@ describe("BeloJardimMap", () => {
     expect(mockSetWorkerUrl).toHaveBeenCalledWith("/maplibre-gl-worker.js");
   });
 
-  it("toggles map theme between Original (default) and Rosa without storage writes and restores places on style.load", async () => {
-    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+  it("initializes with the default original map style and omits the theme switch", () => {
     render(<BeloJardimMap places={SAMPLE_PLACES} onSelectPlace={vi.fn()} />);
 
     const map = mapInstances[0];
-    map.unclusteredFeatures = [
-      {
-        type: "Feature",
-        geometry: { type: "Point", coordinates: SAMPLE_PLACES[0].coordinates },
-        properties: { id: SAMPLE_PLACES[0].id },
-      },
-    ];
-    map.emit("load");
-
-    const themeSwitch = screen.getByRole("switch", {
-      name: /alternar tema do mapa entre original e rosa/i,
-    });
-    expect(themeSwitch).toHaveAttribute("aria-checked", "false");
     expect((map.options.style as { name?: string }).name).toContain("(original)");
-
-    fireEvent.click(themeSwitch);
-    expect(themeSwitch).toHaveAttribute("aria-checked", "true");
-    expect(map.setStyleCalls).toHaveLength(1);
-    expect((map.setStyleCalls[0] as { name?: string }).name).toContain("(rosa)");
-    expect(await screen.findByTestId("map-marker-ubs-centro")).toBeInTheDocument();
-
-    fireEvent.click(themeSwitch);
-    expect(themeSwitch).toHaveAttribute("aria-checked", "false");
-    expect(map.setStyleCalls).toHaveLength(2);
-    expect((map.setStyleCalls[1] as { name?: string }).name).toContain("(original)");
-    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("map-theme-switch")).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 });
