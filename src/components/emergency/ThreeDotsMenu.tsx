@@ -3,18 +3,22 @@
 import {
   AlertTriangle,
   ArrowLeft,
-  Image as ImageIcon,
+  ChevronRight,
   Info,
   MessageCircle,
+  MessageSquarePlus,
   MoreHorizontal,
   Phone,
   ShieldAlert,
+  User,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { UnderConstructionContent } from "@/components/common/UnderConstructionModal";
 import { useFocusRestore } from "@/lib/hooks/useFocusRestore";
 import { PROJECT_INFO } from "@/lib/project-info";
+import { PROJECT_TEAM_MEMBERS } from "@/lib/project-team";
 import {
   EMERGENCY_CONTACTS,
   PERMANENT_EMERGENCY_DISCLAIMER,
@@ -29,7 +33,7 @@ export interface ThreeDotsMenuProps {
   className?: string;
 }
 
-type MenuView = "menu" | "about" | "report";
+type MenuView = "menu" | "about" | "report" | "testimony";
 
 function ThreeDotsMenuDialog({
   firstActionRef,
@@ -39,6 +43,7 @@ function ThreeDotsMenuDialog({
   onClose: () => void;
 }) {
   const [activeView, setActiveView] = useState<MenuView>("menu");
+  const teamCastScrollRef = useRef<HTMLDivElement | null>(null);
   const isCompactMenu = activeView === "menu";
   const isAboutView = activeView === "about";
 
@@ -81,6 +86,18 @@ function ThreeDotsMenuDialog({
               >
                 <Info className="h-5 w-5 shrink-0 text-tv-amber" aria-hidden="true" />
                 <span>Sobre nós</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveView("testimony")}
+                className="inline-flex min-h-11 min-w-11 w-full items-center justify-start gap-2.5 rounded-xl border-2 border-tv-purple-deep bg-tv-cream-warm px-4 py-2.5 text-sm font-bold text-tv-purple-deep shadow-sm transition-colors hover:bg-tv-cream-butter"
+              >
+                <MessageSquarePlus
+                  className="h-5 w-5 shrink-0 text-tv-purple-mid"
+                  aria-hidden="true"
+                />
+                <span>Faça depoimento</span>
               </button>
 
               <button
@@ -157,96 +174,295 @@ function ThreeDotsMenuDialog({
                 </div>
               </section>
 
-              {/* Blocos 2 e 3: Grade editorial alternada */}
+              {/* Blocos 2 e 3: Conteúdo estruturado Sobre nós */}
               <div data-testid="about-editorial-grid" className="space-y-8">
-                {/* Linha 1: História do projeto à esquerda | Foto/registro à direita */}
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start">
-                  <div className="space-y-4 md:col-span-6">
-                    <header className="space-y-3">
-                      <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-tv-purple-deep sm:text-3xl">
-                        Sobre nós
-                      </h2>
-                      <div
-                        aria-hidden="true"
-                        className="h-1 w-20 rounded-full bg-tv-purple-deep"
-                      />
-                    </header>
-
-                    <p className="text-base leading-relaxed text-tv-purple-deep">
-                      <strong>{PROJECT_INFO.name}</strong> é um mapa comunitário para
-                      mulheres em <strong>Belo Jardim – PE</strong> ({PROJECT_INFO.coverage}
-                      ), reunindo serviços de saúde, proteção e apoio, assistência pública,
-                      artesanato, arte e cultura e empreendedoras locais.
-                    </p>
-
-                    <p className="text-sm leading-relaxed text-tv-purple-dark">
-                      A iniciativa nasce de forma coletiva para dar visibilidade a espaços de
-                      cuidado, criação, economia solidária e fortalecimento comunitário em
-                      toda a cidade e nos distritos.
-                    </p>
-
+                {/* Quem Somos */}
+                <section aria-labelledby="about-quem-somos" className="space-y-4">
+                  <header className="space-y-3">
+                    <h2
+                      id="about-quem-somos"
+                      className="text-2xl font-extrabold leading-tight tracking-tight text-tv-purple-deep sm:text-3xl"
+                    >
+                      Quem Somos
+                    </h2>
                     <div
                       aria-hidden="true"
-                      className="mx-auto h-px w-2/3 bg-tv-purple-deep/30"
+                      className="h-1 w-20 rounded-full bg-tv-purple-deep"
                     />
-                  </div>
+                  </header>
 
-                  <div className="md:col-span-6">
-                    <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/85 p-6 text-center">
-                      <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-tv-lavender bg-tv-cream-mint text-tv-purple-dark">
-                        <ImageIcon className="h-5 w-5" aria-hidden="true" />
-                      </span>
-                      <p className="text-sm font-bold text-tv-purple-deep">
-                        Registros do projeto
+                  <p className="text-base leading-relaxed text-tv-purple-deep">
+                    O projeto <strong>Tecendo Vozes: Belo Jardim por Elas</strong> é uma
+                    iniciativa de extensão tecnológica, pesquisa social e valorização cultural
+                    desenvolvida pela Escola de Referência do Ensino Médio Professora Maria
+                    Galvão, em parceria com o Núcleo de Gênero, e o Centro Cultural Vaca
+                    Profana e com o fomento da Fundação de Amparo à Ciência e Tecnologia do
+                    Estado de Pernambuco (FACEPE).
+                  </p>
+
+                  <p className="text-sm leading-relaxed text-tv-purple-dark">
+                    A iniciativa tem como objetivo central resgatar, sistematizar e difundir a
+                    memória histórica e as contribuições das mulheres para o desenvolvimento
+                    social, econômico, educacional e cultural do município de Belo Jardim.
+                    Diante da histórica invisibilização das trajetórias femininas nos
+                    registros formais, o projeto propõe a construção de um patrimônio coletivo
+                    acessível às gerações presentes e futuras, articulando educação dialógica,
+                    cidadania e inovação tecnológica.
+                  </p>
+                </section>
+
+                {/* Eixos de Atuação e Entregas */}
+                <section aria-labelledby="about-eixos-atuacao" className="space-y-4">
+                  <h3
+                    id="about-eixos-atuacao"
+                    className="text-xl font-extrabold tracking-tight text-tv-purple-deep"
+                  >
+                    Eixos de Atuação e Entregas
+                  </h3>
+
+                  <p className="text-sm leading-relaxed text-tv-purple-dark">
+                    Fundamentado na metodologia de projetos integradores e no protagonismo
+                    estudantil, o projeto capacita jovens pesquisadores para a aplicação ética
+                    de Tecnologias do Futuro — como Inteligência Artificial, Ciência de Dados,
+                    Computação em Nuvem e desenvolvimento Web/Mobile — na preservação da
+                    memória comunitária. As principais ações e produtos desenvolvidos
+                    compreendem:
+                  </p>
+
+                  <ul className="space-y-3">
+                    <li className="rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/90 p-4 text-sm leading-relaxed text-tv-purple-deep">
+                      <strong className="font-extrabold">
+                        Mapa Digital Interativo &ldquo;Belo Jardim por Elas&rdquo;:
+                      </strong>{" "}
+                      Plataforma digital georreferenciada, acessível via web e dispositivos
+                      móveis por meio de QR Codes instalados em espaços públicos, que reúne
+                      histórias de vida, registros audiovisuais de mulheres belo-jardinenses e
+                      a localização dos equipamentos que integram a rede municipal de proteção
+                      e acolhimento à mulher.
+                    </li>
+                    <li className="rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/90 p-4 text-sm leading-relaxed text-tv-purple-deep">
+                      <strong className="font-extrabold">
+                        Acervo Digital Colaborativo:
+                      </strong>{" "}
+                      Repositório público composto por entrevistas, relatos de história oral,
+                      fotografias e produções audiovisuais de educadoras, artesãs, artistas,
+                      empreendedoras, trabalhadoras rurais e lideranças comunitárias.
+                    </li>
+                    <li className="rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/90 p-4 text-sm leading-relaxed text-tv-purple-deep">
+                      <strong className="font-extrabold">
+                        Promoção de Direitos e Autoproteção:
+                      </strong>{" "}
+                      Sistematização e divulgação de conteúdos informativos sobre a Lei Maria
+                      da Penha, canais de denúncia e políticas públicas de enfrentamento à
+                      violência de gênero, complementados pela disponibilização permanente dos
+                      materiais educativos produzidos na Oficina de Defesa Pessoal.
+                    </li>
+                  </ul>
+                </section>
+
+                {/* Instituições Envolvidas */}
+                <section aria-labelledby="about-instituicoes" className="space-y-4">
+                  <h3
+                    id="about-instituicoes"
+                    className="text-xl font-extrabold tracking-tight text-tv-purple-deep"
+                  >
+                    Instituições Envolvidas
+                  </h3>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-mint/95 p-4 shadow-xs">
+                      <p className="text-sm font-extrabold leading-snug text-tv-purple-deep">
+                        Escola de Referência do Ensino Médio Professora Maria Galvão
                       </p>
-                      <p className="text-xs font-medium text-tv-purple-dark">
-                        Foto com bolsistas e registros do projeto em breve
+                      <p className="text-xs font-bold uppercase tracking-wide text-tv-purple-dark">
+                        Instituição Executora
+                      </p>
+                      <p className="text-sm leading-relaxed text-tv-purple-dark">
+                        Responsável pela coordenação pedagógica, formação científica e
+                        tecnológica dos estudantes e gestão acadêmica do projeto.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-mint/95 p-4 shadow-xs">
+                      <p className="text-sm font-extrabold leading-snug text-tv-purple-deep">
+                        Centro Cultural Vaca Profana
+                      </p>
+                      <p className="text-xs font-bold uppercase tracking-wide text-tv-purple-dark">
+                        Instituição Parceira
+                      </p>
+                      <p className="text-sm leading-relaxed text-tv-purple-dark">
+                        Organização cultural fundada em 2011 e reconhecida nacionalmente pelo
+                        pioneirismo no protagonismo feminino na cultura popular, responsável
+                        pela articulação comunitária, apoio às atividades formativas e
+                        mobilização social.
                       </p>
                     </div>
                   </div>
-                </div>
+                </section>
 
-                {/* Linha 2 (alternada): Imagem complementar à esquerda | Privacidade e links legais à direita */}
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start">
-                  <div className="md:col-span-5">
-                    <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/85 p-6 text-center">
-                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-tv-lavender bg-tv-cream-mint text-tv-purple-dark">
-                        <ImageIcon className="h-5 w-5" aria-hidden="true" />
-                      </span>
-                      <p className="text-xs font-medium text-tv-purple-dark">
-                        Imagens complementares da narrativa em breve
+                {/* Equipe Executora */}
+                <section aria-labelledby="about-equipe-executora" className="space-y-4">
+                  <h3
+                    id="about-equipe-executora"
+                    className="text-xl font-extrabold tracking-tight text-tv-purple-deep"
+                  >
+                    Equipe Executora
+                  </h3>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/90 p-4">
+                      <p className="text-xs font-bold uppercase tracking-wide text-tv-purple-dark">
+                        Coordenação Geral (Professora Integradora)
+                      </p>
+                      <p className="text-sm leading-relaxed text-tv-purple-deep">
+                        <strong className="font-extrabold">Edryelle Maria da Silva</strong> —
+                        Mestra em Ensino de História (ProfHistória/UFPE), especialista em
+                        História e suas Tecnologias e em Serviço Social e Gestão de Projetos
+                        Sociais, licenciada em História, bacharel em Serviço Social e docente
+                        da Rede Estadual de Ensino de Pernambuco.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/90 p-4">
+                      <p className="text-xs font-bold uppercase tracking-wide text-tv-purple-dark">
+                        Representação Institucional (Centro Cultural Vaca Profana)
+                      </p>
+                      <p className="text-sm leading-relaxed text-tv-purple-deep">
+                        <strong className="font-extrabold">
+                          Adilza Cristina da Silva Galvão
+                        </strong>{" "}
+                        — Professora, pós-graduada em Programação do Ensino de História.
+                        Militante dos movimentos social, sindical e cultural.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/90 p-4">
+                      <p className="text-xs font-bold uppercase tracking-wide text-tv-purple-dark">
+                        Equipe Executora
+                      </p>
+                      <p className="text-sm leading-relaxed text-tv-purple-deep">
+                        <strong className="font-extrabold">
+                          Pedro Henrique Reis Xavier
+                        </strong>{" "}
+                        — Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
+                        eiusmod tempor incididunt ut labore et dolore magna aliqua.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 rounded-xl border border-tv-lavender/80 bg-tv-cream-warm/90 p-4">
+                      <p className="text-xs font-bold uppercase tracking-wide text-tv-purple-dark">
+                        Equipe Executora
+                      </p>
+                      <p className="text-sm leading-relaxed text-tv-purple-deep">
+                        <strong className="font-extrabold">
+                          Nicole Evellyn de Freitas Muniz
+                        </strong>{" "}
+                        — Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
+                        eiusmod tempor incididunt ut labore et dolore magna aliqua.
                       </p>
                     </div>
                   </div>
+                </section>
 
-                  <div className="space-y-4 md:col-span-7">
-                    <p className="rounded-xl border border-tv-lavender bg-tv-cream-warm/90 p-4 text-sm leading-relaxed text-tv-purple-deep">
-                      {PROJECT_INFO.privacySummary}
-                    </p>
+                {/* Privacidade e Documentos Legais */}
+                <section aria-label="Privacidade e documentos legais" className="space-y-4">
+                  <p className="rounded-xl border border-tv-lavender bg-tv-cream-warm/90 p-4 text-sm leading-relaxed text-tv-purple-deep">
+                    {PROJECT_INFO.privacySummary}
+                  </p>
 
-                    <nav aria-label="Documentos legais" className="flex flex-wrap gap-2.5">
-                      <Link
-                        href="/privacidade"
-                        prefetch={false}
-                        className="inline-flex min-h-12 min-w-11 items-center justify-center rounded-xl border-2 border-tv-purple-deep bg-tv-purple-deep px-4 py-2.5 text-sm font-bold text-tv-cream-mint transition-colors hover:bg-tv-purple-dark"
-                      >
-                        Política de Privacidade
-                      </Link>
-                      <Link
-                        href="/termos"
-                        prefetch={false}
-                        className="inline-flex min-h-12 min-w-11 items-center justify-center rounded-xl border-2 border-tv-purple-deep bg-tv-cream-warm px-4 py-2.5 text-sm font-bold text-tv-purple-deep transition-colors hover:bg-tv-cream-butter"
-                      >
-                        Termos de Uso
-                      </Link>
-                    </nav>
+                  <nav aria-label="Documentos legais" className="flex flex-wrap gap-2.5">
+                    <Link
+                      href="/privacidade"
+                      prefetch={false}
+                      className="inline-flex min-h-12 min-w-11 items-center justify-center rounded-xl border-2 border-tv-purple-deep bg-tv-purple-deep px-4 py-2.5 text-sm font-bold text-tv-cream-mint transition-colors hover:bg-tv-purple-dark"
+                    >
+                      Política de Privacidade
+                    </Link>
+                    <Link
+                      href="/termos"
+                      prefetch={false}
+                      className="inline-flex min-h-12 min-w-11 items-center justify-center rounded-xl border-2 border-tv-purple-deep bg-tv-cream-warm px-4 py-2.5 text-sm font-bold text-tv-purple-deep transition-colors hover:bg-tv-cream-butter"
+                    >
+                      Termos de Uso
+                    </Link>
+                  </nav>
 
-                    <p className="text-xs font-semibold text-tv-purple-dark">
-                      {PERMANENT_EMERGENCY_DISCLAIMER}
-                    </p>
-                  </div>
-                </div>
+                  <p className="text-xs font-semibold text-tv-purple-dark">
+                    {PERMANENT_EMERGENCY_DISCLAIMER}
+                  </p>
+                </section>
               </div>
+
+              {/* Pessoas do Projeto (estilo elenco de filme) */}
+              <section
+                data-testid="about-team-cast"
+                aria-label="Pessoas do projeto"
+                className="space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-lg font-extrabold tracking-tight text-tv-purple-deep sm:text-xl">
+                    Pessoas do Projeto
+                  </h3>
+                  <button
+                    type="button"
+                    aria-label="Avançar lista de pessoas do projeto"
+                    onClick={() => {
+                      teamCastScrollRef.current?.scrollBy({
+                        left: 260,
+                        behavior: "smooth",
+                      });
+                    }}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-tv-lavender/80 bg-tv-cream-mint text-tv-purple-deep transition-colors hover:bg-tv-cream-butter"
+                  >
+                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div
+                  ref={teamCastScrollRef}
+                  className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2"
+                >
+                  {PROJECT_TEAM_MEMBERS.map((member) => (
+                    <article
+                      key={member.id}
+                      data-testid="about-team-cast-card"
+                      className="w-28 shrink-0 snap-start sm:w-32"
+                    >
+                      <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border border-tv-lavender/80 bg-tv-cream-warm shadow-xs">
+                        {member.fotoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={member.fotoUrl}
+                            alt={member.nome}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-tv-cream-warm to-tv-lavender-light/40">
+                            <User
+                              className="h-10 w-10 text-tv-purple-mid"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        )}
+                      </div>
+                      <div className="mt-2 space-y-0.5">
+                        <p
+                          className="truncate text-sm font-bold leading-snug text-tv-purple-deep"
+                          title={member.nome}
+                        >
+                          {member.nome}
+                        </p>
+                        <p
+                          className="truncate text-xs font-medium leading-snug text-tv-purple-dark"
+                          title={member.papel}
+                        >
+                          {member.papel}
+                        </p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
 
               {/* Bloco 4: Régua de logo de parceria e incentivadores */}
               <footer
@@ -279,6 +495,15 @@ function ThreeDotsMenuDialog({
               </footer>
             </div>
           </div>
+        ) : null}
+
+        {activeView === "testimony" ? (
+          <UnderConstructionContent
+            title="Faça depoimento"
+            description="O espaço para envio de depoimentos e histórias de mulheres de Belo Jardim está em construção e será disponibilizado em breve."
+            onClose={onClose}
+            onAction={() => setActiveView("menu")}
+          />
         ) : null}
 
         {activeView === "report" ? (

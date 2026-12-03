@@ -31,7 +31,6 @@ import {
   buildOfflineMapStyle,
   resolveInitialMapStyleStage,
   type MapStyleStage,
-  type MapTheme,
 } from "@/lib/map/style";
 import { CATEGORIES, getCategoryToken } from "@/lib/theme/categories";
 import { PALETTE_TOKENS } from "@/lib/theme/palette";
@@ -152,11 +151,9 @@ export function BeloJardimMap({
   const onViewportChangeRef = useRef(onViewportChange);
   const onMapErrorRef = useRef(onMapError);
   const styleStageRef = useRef<MapStyleStage>("openfreemap");
-  const mapThemeRef = useRef<MapTheme>("original");
   const styleReloadPendingRef = useRef(false);
   const layerListenersAttachedRef = useRef(false);
 
-  const [mapTheme, setMapTheme] = useState<MapTheme>("original");
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [isLocating, setIsLocating] = useState<boolean>(false);
 
@@ -394,7 +391,7 @@ export function BeloJardimMap({
 
     const map = new MapLibreMap({
       container,
-      style: buildMapStyle({ mode: initialStage, theme: mapThemeRef.current }),
+      style: buildMapStyle({ mode: initialStage }),
       center: [BELO_JARDIM_CENTER[0], BELO_JARDIM_CENTER[1]],
       zoom: DEFAULT_ZOOM,
       minZoom: MIN_ZOOM,
@@ -436,7 +433,7 @@ export function BeloJardimMap({
         styleStageRef.current = "openfreemap";
         styleReloadPendingRef.current = true;
         setStatusMessage("Carregando servidor alternativo de mapas (OpenFreeMap)...");
-        map.setStyle(buildMapStyle({ mode: "openfreemap", theme: mapThemeRef.current }));
+        map.setStyle(buildMapStyle({ mode: "openfreemap" }));
         return;
       }
 
@@ -447,7 +444,7 @@ export function BeloJardimMap({
       styleStageRef.current = "offline";
       styleReloadPendingRef.current = true;
       setStatusMessage("Mapa em modo offline simplificado (sem conexão com o servidor de mapas).");
-      map.setStyle(buildOfflineMapStyle(mapThemeRef.current));
+      map.setStyle(buildOfflineMapStyle("original"));
       const err =
         event?.error instanceof Error
           ? event.error
@@ -528,20 +525,6 @@ export function BeloJardimMap({
     selectedPlaceIdRef.current = selectedPlaceId;
     syncUnclusteredMarkers(map);
   }, [selectedPlaceId, syncUnclusteredMarkers]);
-
-  const handleToggleTheme = () => {
-    const nextTheme: MapTheme = mapTheme === "original" ? "rosa" : "original";
-    setMapTheme(nextTheme);
-    mapThemeRef.current = nextTheme;
-
-    const map = mapRef.current;
-    if (!map) {
-      return;
-    }
-
-    styleReloadPendingRef.current = true;
-    map.setStyle(buildMapStyle({ mode: styleStageRef.current, theme: nextTheme }));
-  };
 
   const handleGeolocation = () => {
     if (
@@ -627,35 +610,6 @@ export function BeloJardimMap({
           <LocateFixed className="h-4 w-4 shrink-0 text-[#3c4043]" aria-hidden="true" />
           <span className="hidden sm:inline">
             {isLocating ? "Localizando..." : "Minha localização"}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          role="switch"
-          data-testid="map-theme-switch"
-          aria-checked={mapTheme === "rosa"}
-          aria-label="Alternar tema do mapa entre Original e Rosa"
-          onClick={handleToggleTheme}
-          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full bg-[#ffffff] p-1 text-xs font-medium shadow-[0_2px_6px_rgba(0,0,0,0.16),0_1px_2px_rgba(0,0,0,0.08)] transition-colors"
-        >
-          <span
-            className={`rounded-full px-2.5 py-1.5 transition-colors ${
-              mapTheme === "original"
-                ? "bg-[#202124] text-[#ffffff]"
-                : "text-[#3c4043] hover:bg-[#f1f3f4]"
-            }`}
-          >
-            Original
-          </span>
-          <span
-            className={`rounded-full px-2.5 py-1.5 transition-colors ${
-              mapTheme === "rosa"
-                ? "bg-[#202124] text-[#ffffff]"
-                : "text-[#3c4043] hover:bg-[#f1f3f4]"
-            }`}
-          >
-            Rosa
           </span>
         </button>
       </div>

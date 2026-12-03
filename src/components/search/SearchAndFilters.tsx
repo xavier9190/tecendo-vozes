@@ -9,6 +9,7 @@ export interface SearchAndFiltersProps {
   onQueryChange: (nextQuery: string) => void;
   selectedCategories: ReadonlySet<CategoryId>;
   onToggleCategory: (categoryId: CategoryId) => void;
+  onOpenSelfDefense?: () => void;
 }
 
 export function SearchAndFilters({
@@ -16,6 +17,7 @@ export function SearchAndFilters({
   onQueryChange,
   selectedCategories,
   onToggleCategory,
+  onOpenSelfDefense,
 }: SearchAndFiltersProps) {
   const searchInputId = useId();
 
@@ -58,11 +60,26 @@ export function SearchAndFilters({
       </div>
 
       {/* Category filter chips (below search on mobile, beside search on desktop with hidden scrollbar) */}
-      <div className="md:fixed md:top-4 md:left-[calc(clamp(340px,32vw,420px)+2rem)] md:right-52 md:z-30">
+      <div className="pointer-events-none flex items-center gap-2 md:fixed md:top-4 md:left-[calc(clamp(340px,32vw,420px)+2rem)] md:right-52 md:z-30">
+        <button
+          type="button"
+          onClick={onOpenSelfDefense}
+          className="pointer-events-auto mb-1.5 inline-flex min-h-11 shrink-0 items-center rounded-full bg-[#000000] px-3.5 py-1.5 text-xs font-medium text-[#ffffff] shadow-[0_2px_6px_rgba(0,0,0,0.22)] transition-colors hover:bg-[#202124]"
+        >
+          defesa pessoal
+        </button>
+
+        <span
+          aria-hidden="true"
+          className="mb-1.5 shrink-0 select-none text-sm font-medium text-[#5f6368]"
+        >
+          |
+        </span>
+
         <div
           role="group"
           aria-label="Filtrar por categoria"
-          className="no-scrollbar pointer-events-auto flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1.5"
+          className="no-scrollbar pointer-events-auto flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1.5"
         >
           {CATEGORIES.map((category) => {
             const isSelected = selectedCategories.has(category.id);

@@ -20,7 +20,12 @@ export function validateDataFiles(
   let fileNames: string[];
   try {
     fileNames = readdirSync(locaisDir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".json"))
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          entry.name.toLowerCase().endsWith(".json") &&
+          !entry.name.startsWith("_"),
+      )
       .map((entry) => entry.name)
       .sort((a, b) => a.localeCompare(b));
   } catch (error) {

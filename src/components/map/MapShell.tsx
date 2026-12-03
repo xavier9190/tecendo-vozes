@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { UnderConstructionModal } from "@/components/common/UnderConstructionModal";
 import { MapOfflineFallback } from "@/components/emergency/MapOfflineFallback";
 import { ThreeDotsMenu } from "@/components/emergency/ThreeDotsMenu";
 import { PlaceDetailsModal } from "@/components/place/PlaceDetailsModal";
@@ -54,6 +55,7 @@ export function MapShell({
   const [viewport, setViewport] = useState<MapViewport>(INITIAL_VIEWPORT);
   const [mapError, setMapError] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
+  const [isSelfDefenseOpen, setIsSelfDefenseOpen] = useState<boolean>(false);
   const [query, setQuery] = useState<string>("");
   const [selectedCategories, setSelectedCategories] = useState<Set<CategoryId>>(
     () => new Set(),
@@ -84,7 +86,7 @@ export function MapShell({
   };
 
   // Single centralized Escape handler closing strictly one layer at a time:
-  // PlaceDetailsModal -> ThreeDotsMenu -> PlacePreview
+  // PlaceDetailsModal -> UnderConstructionModal -> ThreeDotsMenu -> PlacePreview
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") {
@@ -93,6 +95,11 @@ export function MapShell({
       if (isDetailsOpen) {
         event.preventDefault();
         setDetailsPlaceId(null);
+        return;
+      }
+      if (isSelfDefenseOpen) {
+        event.preventDefault();
+        setIsSelfDefenseOpen(false);
         return;
       }
       if (isMenuOpen) {
@@ -108,7 +115,7 @@ export function MapShell({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isDetailsOpen, isMenuOpen, selectedPlace, setSelectedPlace]);
+  }, [isDetailsOpen, isSelfDefenseOpen, isMenuOpen, selectedPlace, setSelectedPlace]);
 
   const slotContext: MapShellSlotContext = {
     places: filteredPlaces,
@@ -128,6 +135,7 @@ export function MapShell({
       onQueryChange={setQuery}
       selectedCategories={selectedCategories}
       onToggleCategory={handleToggleCategory}
+      onOpenSelfDefense={() => setIsSelfDefenseOpen(true)}
     />
   );
 
@@ -198,6 +206,14 @@ export function MapShell({
           handleEscape={false}
         />
       ) : null}
+
+      <UnderConstructionModal
+        isOpen={isSelfDefenseOpen}
+        title="Defesa Pessoal"
+        description="Os materiais educativos e orientações da Oficina de Defesa Pessoal estão em construção e estarão disponíveis aqui em breve."
+        onClose={() => setIsSelfDefenseOpen(false)}
+        handleEscape={false}
+      />
 
       {/* Bottom-right Three Dots Menu (with backdrop blur) & Offline Fallback */}
       {renderEmergencyMenuSlot ? (

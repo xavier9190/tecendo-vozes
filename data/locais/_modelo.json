@@ -1,0 +1,58 @@
+{
+  "_instrucoes": {
+    "comoUsar": "Copie este arquivo, renomeie para <id>.json (sem '_' no início) e preencha os dados. Arquivos que começam com '_' são ignorados pelo mapa e pela validação.",
+    "categoriasValidas": [
+      "saude",
+      "protecao-apoio",
+      "apoio-publico",
+      "artesanato",
+      "arte-cultura",
+      "empreendedoras"
+    ],
+    "distritosValidos": [
+      "Sede",
+      "Serra do Vento",
+      "Água Fria",
+      "Xucuru"
+    ],
+    "coordenadas": "Formato [longitude, latitude] dentro dos limites de Belo Jardim.",
+    "midia": "Em midia, você pode informar 'youtubeUrl' (link completo do YouTube) ou 'youtubeVideoId' (ID de 11 caracteres). Campos opcionais podem ser removidos se não houver informação."
+  },
+  "id": "exemplo-nome-do-local",
+  "nome": "Nome do Local ou Iniciativa",
+  "categoria": "arte-cultura",
+  "descricaoCurta": "Resumo curto exibido no card de pré-visualização.",
+  "descricaoCompleta": "Descrição detalhada exibida ao abrir o modal completo do local.",
+  "distrito": "Sede",
+  "endereco": "Rua Exemplo, 123, Bairro, Belo Jardim - PE",
+  "coordinates": [
+    -36.4242,
+    -8.3358
+  ],
+  "horarioFuncionamento": "Segunda a sexta, 8h às 17h",
+  "telefone": "(81) 0000-0000",
+  "whatsapp": "(81) 90000-0000",
+  "site": "https://exemplo.gov.br",
+  "instagram": "@perfil_exemplo",
+  "tags": [
+    "palavra-chave-1",
+    "palavra-chave-2"
+  ],
+  "midia": {
+    "fotos": [
+      {
+        "url": "https://exemplo.com/foto.jpg",
+        "alt": "Descrição acessível da foto"
+      }
+    ],
+    "youtubeUrl": "https://www.youtube.com/watch?v=XXXXXXXXXXX"
+  },
+  "autorizacao": {
+    "status": "ativa",
+    "responsavelNome": "Nome da pessoa ou órgão responsável pelo consentimento",
+    "dataConsentimento": "2026-11-30",
+    "termosVersao": "1.0",
+    "escopoPublicacao": "nome, categoria, descricao, endereco, coordenadas, contatos, horarios e midia",
+    "validade": "2027-11-30"
+  }
+}

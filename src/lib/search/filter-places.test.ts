@@ -12,7 +12,6 @@ const FIXTURE_PLACES: readonly Local[] = [
     distrito: "Sede",
     endereco: "Rua Coronel Antônio Marinho, 145",
     coordinates: [-36.424, -8.3358],
-    verificado: true,
   },
   {
     id: "cram-protecao",
@@ -22,7 +21,6 @@ const FIXTURE_PLACES: readonly Local[] = [
     distrito: "Sede",
     endereco: "Rua Pedro Firmino, 88",
     coordinates: [-36.4292, -8.3298],
-    verificado: true,
   },
   {
     id: "casa-artesas-agua-fria",
@@ -32,7 +30,6 @@ const FIXTURE_PLACES: readonly Local[] = [
     distrito: "Água Fria",
     endereco: "Rua da Matriz, 32",
     coordinates: [-36.3554, -8.3852],
-    verificado: true,
   },
   {
     id: "atelie-xucuru",
@@ -42,7 +39,6 @@ const FIXTURE_PLACES: readonly Local[] = [
     distrito: "Xucuru",
     endereco: "Sítio Lage Grande",
     coordinates: [-36.4951, -8.3154],
-    verificado: false,
   },
 ];
 

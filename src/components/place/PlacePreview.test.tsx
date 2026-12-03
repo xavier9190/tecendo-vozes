@@ -14,8 +14,6 @@ const VERIFIED_PLACE: Local = {
   endereco: "Rua Coronel Antônio Marinho, 145, Centro, Belo Jardim - PE",
   coordinates: [-36.424, -8.3358],
   horarioFuncionamento: "Segunda a sexta, 07h30 às 16h30",
-  verificado: true,
-  dataVerificacao: "2026-10-18",
   midia: {
     fotos: [
       {
@@ -60,7 +58,8 @@ describe("PlacePreview", () => {
       screen.getByRole("heading", { level: 2, name: VERIFIED_PLACE.nome }),
     ).toBeInTheDocument();
     expect(screen.getByText("Saúde")).toBeInTheDocument();
-    expect(screen.getByText(/local verificado/i)).toBeInTheDocument();
+    expect(screen.queryByText(/local verificado/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/aguardando verificação/i)).not.toBeInTheDocument();
     expect(screen.getByText(VERIFIED_PLACE.descricaoCurta)).toBeInTheDocument();
     expect(screen.getByText(/Sede/)).toBeInTheDocument();
     expect(screen.getByText(/Rua Coronel Antônio Marinho, 145/)).toBeInTheDocument();
@@ -87,8 +86,6 @@ describe("PlacePreview", () => {
       id: "biblioteca-tecer",
       nome: "Biblioteca Comunitária Tecer",
       categoria: "arte-cultura",
-      verificado: false,
-      dataVerificacao: undefined,
       horarioFuncionamento: undefined,
       midia: undefined,
     };
@@ -103,7 +100,8 @@ describe("PlacePreview", () => {
 
     expect(screen.queryByTestId("place-preview-image")).not.toBeInTheDocument();
     expect(screen.getByTestId("place-preview-image-placeholder")).toBeInTheDocument();
-    expect(screen.getByText(/aguardando verificação/i)).toBeInTheDocument();
+    expect(screen.queryByText(/aguardando verificação/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/local verificado/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /conhecer mais/i }));
     expect(onOpenDetails).toHaveBeenCalledWith(unverifiedPlace);
