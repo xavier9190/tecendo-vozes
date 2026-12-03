@@ -47,6 +47,7 @@ export interface BeloJardimMapProps {
   onSelectPlace: (place: Local) => void;
   onViewportChange?: (viewport: MapViewport) => void;
   onMapError?: (error: Error) => void;
+  onOpenMariaDaPenha?: () => void;
   className?: string;
 }
 
@@ -139,6 +140,7 @@ export function BeloJardimMap({
   onSelectPlace,
   onViewportChange,
   onMapError,
+  onOpenMariaDaPenha,
   className = "",
 }: BeloJardimMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -611,6 +613,14 @@ export function BeloJardimMap({
           <span className="hidden sm:inline">
             {isLocating ? "Localizando..." : "Minha localização"}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenMariaDaPenha}
+          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center rounded-full bg-[#000000] px-3.5 py-2 text-xs font-medium text-[#ffffff] shadow-[0_2px_6px_rgba(0,0,0,0.22)] transition-colors hover:bg-[#202124]"
+        >
+          Maria da Penha
         </button>
       </div>
 
