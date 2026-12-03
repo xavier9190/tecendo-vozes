@@ -18,7 +18,12 @@ function readDefaultPlaceFiles(): { ok: true; entries: PlaceFileEntry[] } | { ok
   let fileNames: string[];
   try {
     fileNames = readdirSync(dirPath, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".json"))
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          entry.name.toLowerCase().endsWith(".json") &&
+          !entry.name.startsWith("_"),
+      )
       .map((entry) => entry.name)
       .sort((a, b) => a.localeCompare(b));
   } catch (error) {
