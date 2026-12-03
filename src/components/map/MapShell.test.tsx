@@ -483,7 +483,9 @@ describe("MapShell search and category filters", () => {
     ];
     map.emit("load");
 
-    expect(screen.getByTestId("onboarding-welcome-dialog")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("onboarding-welcome-dialog"),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /pular e explorar agora/i }));
     expect(screen.queryByTestId("onboarding-welcome-dialog")).not.toBeInTheDocument();
 
@@ -507,5 +509,57 @@ describe("MapShell search and category filters", () => {
     ).toBeInTheDocument();
 
     expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows the welcome dialog only on the first visit using browser Cache Storage", async () => {
+    const user = userEvent.setup();
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+    const store = new Map<string, Map<string, string>>();
+    const originalCaches = window.caches;
+
+    Object.defineProperty(window, "caches", {
+      configurable: true,
+      value: {
+        open: vi.fn(async (cacheName: string) => {
+          let entries = store.get(cacheName);
+          if (!entries) {
+            entries = new Map<string, string>();
+            store.set(cacheName, entries);
+          }
+          return {
+            match: vi.fn(async (key: string) =>
+              entries!.has(key) ? { ok: true } : undefined,
+            ),
+            put: vi.fn(async (key: string) => {
+              entries!.set(key, "1");
+            }),
+          };
+        }),
+      },
+    });
+
+    try {
+      const { unmount } = render(<MapShell places={MULTI_PLACES} initialShowWelcome />);
+      expect(
+        await screen.findByTestId("onboarding-welcome-dialog"),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /pular e explorar agora/i }));
+      expect(screen.queryByTestId("onboarding-welcome-dialog")).not.toBeInTheDocument();
+      unmount();
+
+      // Return visit with populated Cache Storage does not reopen welcome modal
+      render(<MapShell places={MULTI_PLACES} initialShowWelcome />);
+      await waitFor(() => {
+        expect(window.caches.open).toHaveBeenCalledTimes(3);
+      });
+      expect(screen.queryByTestId("onboarding-welcome-dialog")).not.toBeInTheDocument();
+      expect(setItemSpy).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, "caches", {
+        configurable: true,
+        value: originalCaches,
+      });
+    }
   });
 });

@@ -94,21 +94,73 @@ interface SpotlightRect {
   left: number;
   width: number;
   height: number;
+  vw: number;
+  vh: number;
 }
 
 const SPOTLIGHT_PADDING = 10;
+const SPOTLIGHT_RADIUS = 20;
 
-const ANCHOR_CONTAINER_CLASSES: Record<OnboardingStep["anchor"], string> = {
-  "bottom-left":
-    "items-end justify-center p-3 pb-5 md:items-end md:justify-start md:p-6 md:pb-48",
-  "bottom-right":
-    "items-end justify-center p-3 pb-5 md:items-end md:justify-end md:p-6 md:pb-24",
-  "top-center":
-    "items-end justify-center p-3 pb-5 md:items-start md:justify-center md:pt-24 md:p-6",
-  "top-right":
-    "items-end justify-center p-3 pb-5 md:items-start md:justify-end md:pt-24 md:p-6",
-  center: "items-center justify-center p-4",
+const DESKTOP_ANCHOR_CLASSES: Record<OnboardingStep["anchor"], string> = {
+  "bottom-left": "md:items-end md:justify-start md:p-6 md:pb-48",
+  "bottom-right": "md:items-end md:justify-end md:p-6 md:pb-24",
+  "top-center": "md:items-start md:justify-center md:pt-24 md:p-6",
+  "top-right": "md:items-start md:justify-end md:pt-24 md:p-6",
+  center: "md:items-center md:justify-center md:p-6",
 };
+
+function buildRoundedCutoutMask(rect: SpotlightRect, radius = SPOTLIGHT_RADIUS): {
+  maskImage: string;
+  borderRadius: number;
+} {
+  const { left: x, top: y, width: w, height: h, vw, vh } = rect;
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  const outer = `M0 0 H${vw} V${vh} H0 Z`;
+  const inner = `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}"><path fill="#000" fill-rule="evenodd" d="${outer} ${inner}"/></svg>`;
+  return {
+    maskImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`,
+    borderRadius: r,
+  };
+}
+
+function resolvePlacement(
+  anchor: OnboardingStep["anchor"],
+  activeRect: SpotlightRect | null,
+): { placement: "top" | "bottom" | "center"; mobileClass: string } {
+  if (anchor === "center") {
+    return {
+      placement: "center",
+      mobileClass: "items-center justify-center p-4",
+    };
+  }
+
+  if (activeRect && activeRect.vh > 0) {
+    const targetCenterY = activeRect.top + activeRect.height / 2;
+    if (targetCenterY > activeRect.vh * 0.48) {
+      return {
+        placement: "top",
+        mobileClass: "items-start justify-center p-3 pt-4",
+      };
+    }
+    return {
+      placement: "bottom",
+      mobileClass: "items-end justify-center p-3 pb-5",
+    };
+  }
+
+  if (anchor === "bottom-left" || anchor === "bottom-right") {
+    return {
+      placement: "top",
+      mobileClass: "items-start justify-center p-3 pt-4",
+    };
+  }
+
+  return {
+    placement: "bottom",
+    mobileClass: "items-end justify-center p-3 pb-5",
+  };
+}
 
 function measureStepSpotlight(step: OnboardingStep): SpotlightRect | null {
   if (typeof document === "undefined" || typeof window === "undefined") {
@@ -150,6 +202,8 @@ function measureStepSpotlight(step: OnboardingStep): SpotlightRect | null {
         top: Math.max(0, (vh - size) / 2),
         width: size,
         height: size,
+        vw,
+        vh,
       };
     }
     return null;
@@ -171,7 +225,7 @@ function measureStepSpotlight(step: OnboardingStep): SpotlightRect | null {
     return null;
   }
 
-  return { left, top, width, height };
+  return { left, top, width, height, vw, vh };
 }
 
 export function OnboardingTour({
@@ -288,57 +342,41 @@ export function OnboardingTour({
   }
 
   const activeRect = phase === "tour" ? spotlightRect : null;
+  const cutoutMask = activeRect ? buildRoundedCutoutMask(activeRect) : null;
+  const { placement, mobileClass } = resolvePlacement(currentStep.anchor, activeRect);
   const isFirst = safeIndex === 0;
   const isLast = safeIndex === ONBOARDING_STEPS.length - 1;
 
   return (
     <>
-      {activeRect ? (
-        <div
-          data-testid="onboarding-spotlight-overlay"
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-40"
-        >
-          {/* Top blurred pane */}
+      {activeRect && cutoutMask ? (
+        <>
           <div
-            className="fixed inset-x-0 top-0 bg-tv-purple-deep/45 backdrop-blur-sm transition-all duration-300"
-            style={{ height: `${activeRect.top}px` }}
-          />
-          {/* Bottom blurred pane */}
-          <div
-            className="fixed inset-x-0 bottom-0 bg-tv-purple-deep/45 backdrop-blur-sm transition-all duration-300"
-            style={{ top: `${activeRect.top + activeRect.height}px` }}
-          />
-          {/* Left blurred pane */}
-          <div
-            className="fixed left-0 bg-tv-purple-deep/45 backdrop-blur-sm transition-all duration-300"
+            data-testid="onboarding-spotlight-overlay"
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-40 bg-tv-purple-deep/45 backdrop-blur-sm transition-all duration-300"
             style={{
-              top: `${activeRect.top}px`,
-              height: `${activeRect.height}px`,
-              width: `${activeRect.left}px`,
+              maskImage: cutoutMask.maskImage,
+              WebkitMaskImage: cutoutMask.maskImage,
+              maskSize: "100% 100%",
+              WebkitMaskSize: "100% 100%",
+              maskRepeat: "no-repeat",
+              WebkitMaskRepeat: "no-repeat",
             }}
           />
-          {/* Right blurred pane */}
-          <div
-            className="fixed right-0 bg-tv-purple-deep/45 backdrop-blur-sm transition-all duration-300"
-            style={{
-              top: `${activeRect.top}px`,
-              height: `${activeRect.height}px`,
-              left: `${activeRect.left + activeRect.width}px`,
-            }}
-          />
-          {/* Spotlight ring framing the sharp unblurred element */}
           <div
             data-testid="onboarding-spotlight-ring"
-            className="fixed rounded-2xl border-2 border-tv-amber shadow-[0_0_0_2px_rgba(62,27,69,0.45)] transition-all duration-300"
+            aria-hidden="true"
+            className="pointer-events-none fixed z-40 border-2 border-tv-amber shadow-[0_0_0_2px_rgba(62,27,69,0.45)] transition-all duration-300"
             style={{
               top: `${activeRect.top}px`,
               left: `${activeRect.left}px`,
               width: `${activeRect.width}px`,
               height: `${activeRect.height}px`,
+              borderRadius: `${cutoutMask.borderRadius}px`,
             }}
           />
-        </div>
+        </>
       ) : (
         <div
           data-testid="onboarding-tour-backdrop"
@@ -349,7 +387,8 @@ export function OnboardingTour({
 
       <div
         data-testid="onboarding-tour-layer"
-        className={`pointer-events-none fixed inset-0 z-50 flex ${ANCHOR_CONTAINER_CLASSES[currentStep.anchor]}`}
+        data-placement={placement}
+        className={`pointer-events-none fixed inset-0 z-50 flex ${mobileClass} ${DESKTOP_ANCHOR_CLASSES[currentStep.anchor]}`}
       >
         <div
           role="dialog"

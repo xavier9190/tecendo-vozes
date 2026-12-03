@@ -135,7 +135,7 @@ describe("OnboardingTour", () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-  it("renders a 4-pane blurred spotlight around the active step element while keeping the tour card crisp at z-50", async () => {
+  it("renders a rounded-corner SVG mask spotlight around lower-half elements and places the mobile balloon at the top to avoid overlap", async () => {
     const miniMapEl = document.createElement("div");
     miniMapEl.setAttribute("data-testid", "pernambuco-minimap");
     vi.spyOn(miniMapEl, "getBoundingClientRect").mockReturnValue({
@@ -152,7 +152,7 @@ describe("OnboardingTour", () => {
     document.body.appendChild(miniMapEl);
 
     try {
-      render(
+      const { rerender } = render(
         <OnboardingTour
           phase="tour"
           stepIndex={0}
@@ -168,14 +168,64 @@ describe("OnboardingTour", () => {
         expect(screen.getByTestId("onboarding-spotlight-overlay")).toBeInTheDocument();
       });
 
+      const overlay = screen.getByTestId("onboarding-spotlight-overlay");
+      expect(overlay.style.maskImage || overlay.style.webkitMaskImage).toContain(
+        "data:image/svg+xml",
+      );
+
       const ring = screen.getByTestId("onboarding-spotlight-ring");
       expect(ring).toHaveStyle({
         left: "10px",
         top: "610px",
         width: "180px",
         height: "120px",
+        borderRadius: "20px",
       });
-      expect(screen.getByTestId("onboarding-tour-layer").className).toContain("z-50");
+
+      const layer = screen.getByTestId("onboarding-tour-layer");
+      expect(layer.className).toContain("z-50");
+      expect(layer).toHaveAttribute("data-placement", "top");
+      expect(layer.className).toContain("items-start");
+
+      // Upper-half target moves mobile balloon to the bottom
+      const searchEl = document.createElement("div");
+      searchEl.setAttribute("data-testid", "search-bar-row");
+      vi.spyOn(searchEl, "getBoundingClientRect").mockReturnValue({
+        x: 16,
+        y: 16,
+        left: 16,
+        top: 16,
+        right: 360,
+        bottom: 64,
+        width: 344,
+        height: 48,
+        toJSON: () => ({}),
+      });
+      document.body.appendChild(searchEl);
+
+      try {
+        rerender(
+          <OnboardingTour
+            phase="tour"
+            stepIndex={3}
+            onStartTour={vi.fn()}
+            onSkip={vi.fn()}
+            onNextStep={vi.fn()}
+            onPrevStep={vi.fn()}
+            onFinish={vi.fn()}
+          />,
+        );
+
+        await waitFor(() => {
+          expect(screen.getByTestId("onboarding-tour-layer")).toHaveAttribute(
+            "data-placement",
+            "bottom",
+          );
+        });
+        expect(screen.getByTestId("onboarding-tour-layer").className).toContain("items-end");
+      } finally {
+        searchEl.remove();
+      }
     } finally {
       miniMapEl.remove();
     }

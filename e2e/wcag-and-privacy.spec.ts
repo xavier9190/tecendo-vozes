@@ -138,6 +138,7 @@ async function expectContrastAtLeast(locator: Locator, label: string, minRatio =
 
 async function dismissWelcomeIfOpen(page: Page) {
   const skipWelcomeBtn = page.getByRole("button", { name: /pular e explorar agora/i });
+  await skipWelcomeBtn.waitFor({ state: "visible", timeout: 1500 }).catch(() => {});
   if ((await skipWelcomeBtn.count()) > 0 && (await skipWelcomeBtn.isVisible())) {
     await skipWelcomeBtn.click();
     await expect(page.getByTestId("onboarding-welcome-dialog")).toBeHidden();
