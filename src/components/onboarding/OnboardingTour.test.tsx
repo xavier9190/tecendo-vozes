@@ -224,6 +224,10 @@ describe("OnboardingTour", () => {
         });
         expect(screen.getByTestId("onboarding-tour-layer").className).toContain("items-end");
         expect(screen.queryByTestId("onboarding-click-hand")).not.toBeInTheDocument();
+        expect(screen.getByTestId("onboarding-blocker-full").className).toContain(
+          "pointer-events-auto",
+        );
+        expect(screen.queryByTestId("onboarding-blocker-top")).not.toBeInTheDocument();
 
         // Step 2 (markers) shows the pointing click hand
         rerender(
@@ -241,6 +245,32 @@ describe("OnboardingTour", () => {
         await waitFor(() => {
           expect(screen.getByTestId("onboarding-click-hand")).toBeInTheDocument();
         });
+
+        // Interaction blockers surround the spotlight cutout and block touches outside
+        expect(screen.getByTestId("onboarding-blocker-top").className).toContain(
+          "pointer-events-auto",
+        );
+        expect(screen.getByTestId("onboarding-blocker-bottom").className).toContain(
+          "z-[64]",
+        );
+        expect(screen.getByTestId("onboarding-blocker-left")).toBeInTheDocument();
+        expect(screen.getByTestId("onboarding-blocker-right")).toBeInTheDocument();
+
+        // Final step without spotlight renders a blocking backdrop
+        rerender(
+          <OnboardingTour
+            phase="tour"
+            stepIndex={ONBOARDING_STEPS.length - 1}
+            onStartTour={vi.fn()}
+            onSkip={vi.fn()}
+            onNextStep={vi.fn()}
+            onPrevStep={vi.fn()}
+            onFinish={vi.fn()}
+          />,
+        );
+        const backdrop = await screen.findByTestId("onboarding-tour-backdrop");
+        expect(backdrop.className).toContain("pointer-events-auto");
+        expect(backdrop.className).toContain("z-[64]");
       } finally {
         searchEl.remove();
       }

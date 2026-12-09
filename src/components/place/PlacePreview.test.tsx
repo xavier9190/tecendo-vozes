@@ -193,4 +193,42 @@ describe("PlacePreview", () => {
     expect(preview.className).toContain("max-md:max-h-[48dvh]");
     expect(preview.className).toContain("max-md:rounded-t-2xl");
   });
+
+  it("allows grabbing and dragging the expand arrow handle up to fullscreen and back down", () => {
+    render(
+      <PlacePreview
+        place={VERIFIED_PLACE}
+        onClose={vi.fn()}
+        onOpenDetails={vi.fn()}
+      />,
+    );
+
+    const preview = screen.getByRole("region", {
+      name: /pré-visualização de ubs centro/i,
+    });
+    const expandBtn = screen.getByTestId("place-preview-expand-toggle");
+    expect(expandBtn.className).toContain("touch-none");
+
+    // Drag up by 120px -> live height updates while dragging, then snaps to fullscreen
+    fireEvent.pointerDown(expandBtn, { pointerId: 1, clientY: 400, button: 0 });
+    fireEvent.pointerMove(expandBtn, { pointerId: 1, clientY: 280 });
+    expect(preview.className).toContain("max-md:transition-none");
+    expect(preview.style.height).not.toBe("");
+
+    fireEvent.pointerUp(expandBtn, { pointerId: 1, clientY: 280 });
+    expect(expandBtn).toHaveAttribute("aria-expanded", "true");
+    expect(preview.className).toContain("max-md:h-[100dvh]");
+    expect(preview.style.height).toBe("");
+
+    // Simulated trailing click after drag must not undo the expansion
+    fireEvent.click(expandBtn);
+    expect(expandBtn).toHaveAttribute("aria-expanded", "true");
+
+    // Drag down by 120px -> snaps back to collapsed 48dvh
+    fireEvent.pointerDown(expandBtn, { pointerId: 2, clientY: 100, button: 0 });
+    fireEvent.pointerMove(expandBtn, { pointerId: 2, clientY: 220 });
+    fireEvent.pointerUp(expandBtn, { pointerId: 2, clientY: 220 });
+    expect(expandBtn).toHaveAttribute("aria-expanded", "false");
+    expect(preview.className).toContain("max-md:h-[48dvh]");
+  });
 });

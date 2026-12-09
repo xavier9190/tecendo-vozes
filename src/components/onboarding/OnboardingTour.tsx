@@ -16,6 +16,7 @@ export interface OnboardingStep {
   interactiveMarker?: boolean;
   showClickHand?: boolean;
   clickHandSelector?: string;
+  allowInteraction?: boolean;
 }
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
@@ -81,10 +82,29 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     text: "Ao lado fica o botão Maria da Penha: clicando nele, você abre uma cartilha ilustrada em formato de livro para ler página por página sobre direitos e medidas protetivas.",
     anchor: "top-right",
     targetSelectors: ['[data-testid="maria-da-penha-button"]'],
+    showClickHand: true,
+    clickHandSelector: '[data-testid="maria-da-penha-button"]',
+  },
+  {
+    id: "maria-da-penha-audio",
+    title: "8. Áudio narrado da cartilha",
+    text: "Dentro do livro, cada página tem um player de áudio logo abaixo da imagem. É só apertar o play para ouvir a narração enquanto acompanha a leitura!",
+    anchor: "top-center",
+    targetSelectors: ['[data-testid="maria-da-penha-audio-bar"]'],
+    allowInteraction: true,
+  },
+  {
+    id: "three-dots-trigger",
+    title: "9. O menu dos três pontinhos",
+    text: "No canto inferior direito fica o botão dos três pontinhos. Clique nele para abrir o menu com mais informações e canais de apoio!",
+    anchor: "bottom-right",
+    targetSelectors: ['[data-testid="three-dots-trigger"]'],
+    showClickHand: true,
+    clickHandSelector: '[data-testid="three-dots-trigger"]',
   },
   {
     id: "three-dots",
-    title: "8. Sobre nós, depoimento, denúncia e tour",
+    title: "10. Sobre nós, depoimento, denúncia e tour",
     text: "Nos três pontinhos você encontra a aba “Sobre nós” com a história do projeto, o espaço “Faça depoimento”, os canais de emergência em “Denuncie” (180, 190, 192) e “Rever tour” caso queira ver este guia novamente.",
     anchor: "bottom-left",
     targetSelectors: [
@@ -94,7 +114,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   },
   {
     id: "farewell",
-    title: "9. Agora o mapa é todo seu!",
+    title: "11. Agora o mapa é todo seu!",
     text: "Prontinho! Você já conhece tudo por aqui. Explore os pontos, compartilhe com quem precisa e ajude a tecer essas vozes em Belo Jardim.",
     anchor: "center",
     targetSelectors: [],
@@ -385,6 +405,11 @@ export function OnboardingTour({
   const { placement, mobileClass } = resolvePlacement(currentStep.anchor, activeRect);
   const isFirst = safeIndex === 0;
   const isLast = safeIndex === ONBOARDING_STEPS.length - 1;
+  const allowSpotlightInteraction = Boolean(
+    currentStep.showClickHand ||
+      currentStep.interactiveMarker ||
+      currentStep.allowInteraction,
+  );
 
   return (
     <>
@@ -403,6 +428,50 @@ export function OnboardingTour({
               WebkitMaskRepeat: "no-repeat",
             }}
           />
+          <div
+            data-testid="onboarding-interaction-blockers"
+            aria-hidden="true"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {allowSpotlightInteraction ? (
+              <>
+                <div
+                  data-testid="onboarding-blocker-top"
+                  className="pointer-events-auto fixed inset-x-0 top-0 z-[64] touch-none"
+                  style={{ height: `${activeRect.top}px` }}
+                />
+                <div
+                  data-testid="onboarding-blocker-bottom"
+                  className="pointer-events-auto fixed inset-x-0 bottom-0 z-[64] touch-none"
+                  style={{ top: `${activeRect.top + activeRect.height}px` }}
+                />
+                <div
+                  data-testid="onboarding-blocker-left"
+                  className="pointer-events-auto fixed left-0 z-[64] touch-none"
+                  style={{
+                    top: `${activeRect.top}px`,
+                    width: `${activeRect.left}px`,
+                    height: `${activeRect.height}px`,
+                  }}
+                />
+                <div
+                  data-testid="onboarding-blocker-right"
+                  className="pointer-events-auto fixed right-0 z-[64] touch-none"
+                  style={{
+                    top: `${activeRect.top}px`,
+                    left: `${activeRect.left + activeRect.width}px`,
+                    height: `${activeRect.height}px`,
+                  }}
+                />
+              </>
+            ) : (
+              <div
+                data-testid="onboarding-blocker-full"
+                className="pointer-events-auto fixed inset-0 z-[64] touch-none"
+              />
+            )}
+          </div>
           <div
             data-testid="onboarding-spotlight-ring"
             aria-hidden="true"
@@ -444,7 +513,9 @@ export function OnboardingTour({
         <div
           data-testid="onboarding-tour-backdrop"
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-40 bg-tv-purple-deep/45 backdrop-blur-sm"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="pointer-events-auto fixed inset-0 z-[64] touch-none bg-tv-purple-deep/45 backdrop-blur-sm"
         />
       )}
 
