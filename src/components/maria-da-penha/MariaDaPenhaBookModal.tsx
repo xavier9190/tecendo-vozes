@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Columns2,
   FileText,
+  Volume2,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -152,6 +153,11 @@ export function MariaDaPenhaBookModal({
     ? safeIndex + 2 >= totalPages
     : safeIndex >= totalPages - 1;
 
+  const activeAudioPages = [leftPage, rightPage].filter(
+    (page): page is MariaDaPenhaPage & { readonly audioSrc: string } =>
+      Boolean(page?.audioSrc),
+  );
+
   const pageLabel = rightPage
     ? `Páginas ${leftPage.pageNumber}–${rightPage.pageNumber} de ${totalPages}`
     : `Página ${leftPage.pageNumber} de ${totalPages}`;
@@ -263,7 +269,7 @@ export function MariaDaPenhaBookModal({
                     decoding="sync"
                     className={
                       isActive
-                        ? "relative z-10 max-h-[calc(96dvh-12.5rem)] w-auto max-w-full translate-x-0 object-contain opacity-100 transition-[opacity,transform] duration-200 ease-out select-none"
+                        ? "relative z-10 max-h-[calc(96dvh-16rem)] w-auto max-w-full translate-x-0 object-contain opacity-100 transition-[opacity,transform] duration-200 ease-out select-none"
                         : `pointer-events-none absolute inset-0 z-0 h-full w-full object-contain opacity-0 transition-[opacity,transform] duration-200 ease-out select-none ${
                             index < safeIndex ? "-translate-x-2" : "translate-x-2"
                           }`
@@ -294,7 +300,7 @@ export function MariaDaPenhaBookModal({
                         decoding="sync"
                         className={
                           isActive
-                            ? "relative z-10 max-h-[calc(96dvh-12.5rem)] w-auto max-w-full translate-x-0 object-contain opacity-100 transition-[opacity,transform] duration-200 ease-out select-none"
+                            ? "relative z-10 max-h-[calc(96dvh-16rem)] w-auto max-w-full translate-x-0 object-contain opacity-100 transition-[opacity,transform] duration-200 ease-out select-none"
                             : `pointer-events-none absolute inset-0 z-0 h-full w-full object-contain opacity-0 transition-[opacity,transform] duration-200 ease-out select-none ${
                                 index < safeIndex + 1
                                   ? "-translate-x-2"
@@ -319,6 +325,35 @@ export function MariaDaPenhaBookModal({
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
+
+        {/* Audio Player(s) for active page(s) */}
+        {activeAudioPages.length > 0 ? (
+          <div
+            data-testid="maria-da-penha-audio-bar"
+            className="flex flex-col gap-2 border-t border-tv-lavender/80 bg-tv-cream-warm px-3 py-2 sm:flex-row sm:items-center sm:justify-center sm:gap-4 sm:px-5"
+          >
+            {activeAudioPages.map((page) => (
+              <div
+                key={page.pageNumber}
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-tv-lavender bg-tv-cream-mint px-3 py-1.5 shadow-xs sm:max-w-md"
+              >
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-tv-purple-deep">
+                  <Volume2 className="h-4 w-4 text-tv-coral" aria-hidden="true" />
+                  <span>Pág. {page.pageNumber}</span>
+                </span>
+                <audio
+                  key={page.audioSrc}
+                  controls
+                  preload="metadata"
+                  src={page.audioSrc}
+                  aria-label={`Áudio narrado da página ${page.pageNumber}`}
+                  data-testid={`maria-da-penha-audio-${page.pageNumber}`}
+                  className="h-9 min-w-0 flex-1"
+                />
+              </div>
+            ))}
+          </div>
+        ) : null}
 
         {/* Footer Page Selector */}
         <footer className="flex flex-wrap items-center justify-center gap-1.5 border-t-2 border-tv-lavender bg-tv-cream-mint px-3 py-2.5">
