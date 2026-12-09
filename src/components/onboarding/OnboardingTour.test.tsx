@@ -278,4 +278,60 @@ describe("OnboardingTour", () => {
       miniMapEl.remove();
     }
   });
+
+  it("plays step narration audio and supports muting/resuming via the audio toggle button", () => {
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, "play")
+      .mockImplementation(() => Promise.resolve());
+    const pauseSpy = vi
+      .spyOn(HTMLMediaElement.prototype, "pause")
+      .mockImplementation(() => {});
+
+    const { rerender } = render(
+      <OnboardingTour
+        phase="tour"
+        stepIndex={0}
+        onStartTour={vi.fn()}
+        onSkip={vi.fn()}
+        onNextStep={vi.fn()}
+        onPrevStep={vi.fn()}
+        onFinish={vi.fn()}
+      />,
+    );
+
+    const audioEl = screen.getByTestId("onboarding-tour-audio") as HTMLAudioElement;
+    expect(audioEl.getAttribute("src")).toBe("/audio/tour/01-territory.mp3");
+    expect(playSpy).toHaveBeenCalledTimes(1);
+
+    // Simulate browser audio playback starting
+    fireEvent(audioEl, new Event("play"));
+
+    const toggleBtn = screen.getByTestId("onboarding-audio-toggle");
+    expect(toggleBtn.className).toContain("min-h-11");
+    expect(toggleBtn).toHaveTextContent(/pausar/i);
+
+    // Mute/pause audio
+    fireEvent.click(toggleBtn);
+    expect(pauseSpy).toHaveBeenCalled();
+    expect(toggleBtn).toHaveTextContent(/sem áudio/i);
+
+    // Advancing to next step stays muted
+    rerender(
+      <OnboardingTour
+        phase="tour"
+        stepIndex={1}
+        onStartTour={vi.fn()}
+        onSkip={vi.fn()}
+        onNextStep={vi.fn()}
+        onPrevStep={vi.fn()}
+        onFinish={vi.fn()}
+      />,
+    );
+    expect(audioEl.getAttribute("src")).toBe("/audio/tour/02-markers.mp3");
+    expect(playSpy).toHaveBeenCalledTimes(1);
+
+    // Re-enabling audio plays current step
+    fireEvent.click(toggleBtn);
+    expect(playSpy).toHaveBeenCalledTimes(2);
+  });
 });

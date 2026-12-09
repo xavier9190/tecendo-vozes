@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Compass, Pointer, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Compass, Pause, Pointer, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useFocusRestore } from "@/lib/hooks/useFocusRestore";
 
@@ -10,6 +10,7 @@ export interface OnboardingStep {
   id: string;
   title: string;
   text: string;
+  audioSrc: string;
   anchor: "bottom-left" | "bottom-right" | "top-center" | "top-right" | "center";
   targetSelectors: readonly string[];
   fallbackCenterWindow?: boolean;
@@ -24,6 +25,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "territory",
     title: "1. O território em suas mãos",
     text: "Bem-vinda ao Tecendo Vozes! Aqui no mini-mapa você acompanha sua posição em Belo Jardim — da Sede aos distritos — reunindo histórias, iniciativas e espaços de cuidado das mulheres.",
+    audioSrc: "/audio/tour/01-territory.mp3",
     anchor: "bottom-left",
     targetSelectors: ['[data-testid="pernambuco-minimap"]'],
   },
@@ -31,6 +33,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "markers",
     title: "2. As vozes espalhadas pelo mapa",
     text: "Dei um zoom no mapa para destacar os ícones coloridos: cada um representa um espaço real (saúde, cultura, artesanato, apoio e proteção). Clique em um ícone no mapa para ver como funciona!",
+    audioSrc: "/audio/tour/02-markers.mp3",
     anchor: "bottom-right",
     targetSelectors: [
       '[data-testid="map-marker-vaca-profana-centro-cultural"]',
@@ -44,6 +47,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "preview",
     title: "3. Ouvindo e conhecendo cada espaço",
     text: "Ao clicar em um local, abre este painel com resumo, endereço e horário. Clique em “Conhecer mais” para abrir os detalhes completos do espaço!",
+    audioSrc: "/audio/tour/03-preview.mp3",
     anchor: "bottom-right",
     targetSelectors: [
       '[data-testid="place-preview-conhecer-mais"]',
@@ -56,6 +60,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "details-route",
     title: "4. Detalhes completos e rota",
     text: "Aqui dentro você encontra vídeo, galeria de fotos, história e contatos. E tocando em “Como chegar”, o mapa abre a rota direta no Google Maps até o local.",
+    audioSrc: "/audio/tour/04-details-route.mp3",
     anchor: "bottom-left",
     targetSelectors: ['[data-testid="place-details-route-button"]'],
   },
@@ -63,6 +68,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "search-filters",
     title: "5. Buscando exatamente o que precisa",
     text: "Lá em cima você pode digitar o nome de um espaço — os resultados aparecem logo abaixo da barra para ir direto ao local — ou filtrar por categoria. E fique tranquila: nenhuma busca fica salva no seu aparelho.",
+    audioSrc: "/audio/tour/05-search-filters.mp3",
     anchor: "top-center",
     targetSelectors: [
       '[data-testid="search-bar-row"]',
@@ -72,7 +78,8 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   {
     id: "self-defense",
     title: "6. Atalho de Defesa Pessoal",
-    text: "No canto superior direito fica o botão de Defesa Pessoal. Estamos preparando esse espaço com carinho para reunir em breve materiais e orientações de autoproteção.",
+    text: "No canto superior direito fica o botão de Defesa Pessoal: clicando nele, você acessa uma oficina com vídeos práticos de autoproteção e técnicas de defesa para o dia a dia.",
+    audioSrc: "/audio/tour/06-self-defense.mp3",
     anchor: "top-right",
     targetSelectors: ['[data-testid="self-defense-button"]'],
   },
@@ -80,6 +87,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "maria-da-penha",
     title: "7. Cartilha Lei Maria da Penha",
     text: "Ao lado fica o botão Maria da Penha: clicando nele, você abre uma cartilha ilustrada em formato de livro para ler página por página sobre direitos e medidas protetivas.",
+    audioSrc: "/audio/tour/07-maria-da-penha.mp3",
     anchor: "top-right",
     targetSelectors: ['[data-testid="maria-da-penha-button"]'],
     showClickHand: true,
@@ -89,6 +97,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "maria-da-penha-audio",
     title: "8. Áudio narrado da cartilha",
     text: "Dentro do livro, cada página tem um player de áudio logo abaixo da imagem. É só apertar o play para ouvir a narração enquanto acompanha a leitura!",
+    audioSrc: "/audio/tour/08-maria-da-penha-audio.mp3",
     anchor: "top-center",
     targetSelectors: ['[data-testid="maria-da-penha-audio-bar"]'],
     allowInteraction: true,
@@ -97,6 +106,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "three-dots-trigger",
     title: "9. O menu dos três pontinhos",
     text: "No canto inferior direito fica o botão dos três pontinhos. Clique nele para abrir o menu com mais informações e canais de apoio!",
+    audioSrc: "/audio/tour/09-three-dots-trigger.mp3",
     anchor: "bottom-right",
     targetSelectors: ['[data-testid="three-dots-trigger"]'],
     showClickHand: true,
@@ -106,6 +116,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "three-dots",
     title: "10. Sobre nós, depoimento, denúncia e tour",
     text: "Nos três pontinhos você encontra a aba “Sobre nós” com a história do projeto, o espaço “Faça depoimento”, os canais de emergência em “Denuncie” (180, 190, 192) e “Rever tour” caso queira ver este guia novamente.",
+    audioSrc: "/audio/tour/10-three-dots.mp3",
     anchor: "bottom-left",
     targetSelectors: [
       '[data-testid="three-dots-menu-dialog"]',
@@ -116,6 +127,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "farewell",
     title: "11. Agora o mapa é todo seu!",
     text: "Prontinho! Você já conhece tudo por aqui. Explore os pontos, compartilhe com quem precisa e ajude a tecer essas vozes em Belo Jardim.",
+    audioSrc: "/audio/tour/11-farewell.mp3",
     anchor: "center",
     targetSelectors: [],
   },
@@ -282,13 +294,66 @@ export function OnboardingTour({
   const welcomeTitleId = useId();
   const tourTitleId = useId();
   const startTourButtonRef = useRef<HTMLButtonElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [spotlightRect, setSpotlightRect] = useState<SpotlightRect | null>(null);
   const [clickHandRect, setClickHandRect] = useState<SpotlightRect | null>(null);
+  const [isAudioMuted, setIsAudioMuted] = useState(false);
+  const isAudioMutedRef = useRef(false);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
 
   useFocusRestore(phase === "welcome", startTourButtonRef);
 
   const safeIndex = Math.max(0, Math.min(stepIndex, ONBOARDING_STEPS.length - 1));
   const currentStep = ONBOARDING_STEPS[safeIndex];
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) {
+      return;
+    }
+
+    if (phase !== "tour") {
+      audio.pause();
+      return;
+    }
+
+    if (isAudioMutedRef.current) {
+      audio.pause();
+      return;
+    }
+
+    audio.currentTime = 0;
+    const playPromise = audio.play?.();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
+
+    return () => {
+      audio.pause();
+    };
+  }, [phase, currentStep.audioSrc]);
+
+  const handleToggleAudio = () => {
+    const audio = audioRef.current;
+    if (isAudioMuted || !isAudioPlaying) {
+      isAudioMutedRef.current = false;
+      setIsAudioMuted(false);
+      if (audio) {
+        if (audio.ended) {
+          audio.currentTime = 0;
+        }
+        const playPromise = audio.play?.();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {});
+        }
+      }
+      return;
+    }
+
+    isAudioMutedRef.current = true;
+    setIsAudioMuted(true);
+    audio?.pause();
+  };
 
   useEffect(() => {
     if (phase !== "tour") {
@@ -531,19 +596,55 @@ export function OnboardingTour({
           data-testid="onboarding-tour-card"
           className="animate-tv-dialog pointer-events-auto flex w-full max-w-md flex-col gap-3 rounded-2xl border-2 border-tv-purple-deep bg-tv-cream-mint/98 p-4 text-tv-purple-deep shadow-2xl sm:p-5"
         >
-          <div className="flex items-center justify-between gap-2">
+          <audio
+            ref={audioRef}
+            src={currentStep.audioSrc}
+            preload="auto"
+            data-testid="onboarding-tour-audio"
+            onPlay={() => setIsAudioPlaying(true)}
+            onPause={() => setIsAudioPlaying(false)}
+            onEnded={() => setIsAudioPlaying(false)}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="rounded-full border border-tv-purple-deep/25 bg-tv-cream-butter px-2.5 py-0.5 text-xs font-extrabold text-tv-purple-deep">
               Passo {safeIndex + 1} de {ONBOARDING_STEPS.length}
             </span>
 
-            <button
-              type="button"
-              onClick={onSkip}
-              className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full border border-tv-lavender bg-tv-cream-warm px-3 py-1.5 text-xs font-bold text-tv-purple-deep transition-colors hover:bg-tv-cream-butter"
-            >
-              <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Pular tutorial</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleToggleAudio}
+                data-testid="onboarding-audio-toggle"
+                aria-label={
+                  isAudioMuted
+                    ? "Ativar narração do tour"
+                    : isAudioPlaying
+                      ? "Pausar narração do tour"
+                      : "Ouvir narração do tour"
+                }
+                aria-pressed={!isAudioMuted && isAudioPlaying}
+                className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full border border-tv-lavender bg-tv-cream-warm px-3 py-1.5 text-xs font-bold text-tv-purple-deep transition-colors hover:bg-tv-cream-butter"
+              >
+                {isAudioMuted ? (
+                  <VolumeX className="h-3.5 w-3.5 shrink-0 text-tv-coral" aria-hidden="true" />
+                ) : isAudioPlaying ? (
+                  <Pause className="h-3.5 w-3.5 shrink-0 text-tv-purple-deep" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5 shrink-0 text-tv-purple-deep" aria-hidden="true" />
+                )}
+                <span>{isAudioMuted ? "Sem áudio" : isAudioPlaying ? "Pausar" : "Ouvir"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onSkip}
+                className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full border border-tv-lavender bg-tv-cream-warm px-3 py-1.5 text-xs font-bold text-tv-purple-deep transition-colors hover:bg-tv-cream-butter"
+              >
+                <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Pular tutorial</span>
+              </button>
+            </div>
           </div>
 
           <div className="space-y-1.5">
