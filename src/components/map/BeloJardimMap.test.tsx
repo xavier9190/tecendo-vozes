@@ -289,8 +289,8 @@ describe("BeloJardimMap", () => {
     const source = map.getSource("tecendo-locais");
     expect(source).toBeDefined();
     expect(source?.cluster).toBe(true);
-    expect(source?.clusterMaxZoom).toBe(14);
-    expect(source?.clusterRadius).toBe(48);
+    expect(source?.clusterMaxZoom).toBe(13);
+    expect(source?.clusterRadius).toBe(24);
 
     const clusterCountLayer = map.getLayer("locais-cluster-count") as
       | { layout?: Record<string, unknown> }

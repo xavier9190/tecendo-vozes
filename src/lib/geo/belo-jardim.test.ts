@@ -39,7 +39,7 @@ describe("Belo Jardim geographic constants, inverted mask, and Pernambuco projec
     expect(isWithinBeloJardimBounds(BELO_JARDIM_CENTER)).toBe(true);
     expect(MIN_ZOOM).toBe(11);
     expect(MAX_ZOOM).toBe(18);
-    expect(DEFAULT_ZOOM).toBe(13);
+    expect(DEFAULT_ZOOM).toBe(14.5);
   });
 
   it("encloses all seeded Belo Jardim places across Sede and districts inside the municipality ring", () => {

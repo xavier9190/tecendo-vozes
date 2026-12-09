@@ -176,6 +176,7 @@ export function PlacePreview({
           <div className="shrink-0 pt-1">
             <button
               type="button"
+              data-testid="place-preview-conhecer-mais"
               onClick={() => onOpenDetails(place)}
               className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-tv-purple-deep px-4 py-3 text-sm font-bold text-tv-cream-mint shadow-sm transition-colors hover:bg-tv-purple-dark"
             >

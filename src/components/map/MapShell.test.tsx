@@ -438,19 +438,19 @@ describe("MapShell search and category filters", () => {
     expect(window.location.href).toBe(initialHref);
   });
 
-  it("opens an 'Em construção' modal when clicking 'Defesa Pessoal' and closes on Escape", async () => {
+  it("opens the SelfDefenseModal with 10 videos when clicking 'Defesa Pessoal' and closes on Escape", async () => {
     const user = userEvent.setup();
     render(<MapShell places={MULTI_PLACES} />);
 
     await user.click(screen.getByRole("button", { name: "Defesa Pessoal" }));
 
-    const dialog = screen.getByTestId("under-construction-dialog");
+    const dialog = screen.getByTestId("self-defense-dialog");
     expect(dialog).toBeInTheDocument();
-    expect(dialog).toHaveTextContent(/em construção/i);
-    expect(dialog).toHaveTextContent(/defesa pessoal/i);
+    expect(dialog).toHaveTextContent(/oficina de defesa pessoal/i);
+    expect(screen.getAllByTestId("self-defense-video-card")).toHaveLength(10);
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByTestId("under-construction-dialog")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("self-defense-dialog")).not.toBeInTheDocument();
   });
 
   it("opens the Maria da Penha book modal when clicking 'Maria da Penha' and closes on Escape", async () => {
@@ -494,19 +494,24 @@ describe("MapShell search and category filters", () => {
     await user.click(screen.getByRole("button", { name: /rever tour/i }));
 
     const tourCard = screen.getByTestId("onboarding-tour-card");
-    expect(tourCard).toHaveTextContent(/passo 1 de 7/i);
+    expect(tourCard).toHaveTextContent(/passo 1 de 9/i);
 
     await user.click(screen.getByRole("button", { name: /próximo/i }));
-    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 2 de 7/i);
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 2 de 9/i);
 
     // Clicking a map marker during Step 2 selects the place and auto-advances to Step 3
     const marker = await screen.findByTestId("map-marker-ubs-centro");
     await user.click(marker);
 
-    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 3 de 7/i);
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 3 de 9/i);
     expect(
       screen.getByRole("region", { name: /pré-visualização de ubs centro/i }),
     ).toBeInTheDocument();
+
+    // Clicking "Conhecer mais" during Step 3 opens details and advances to Step 4
+    await user.click(screen.getByTestId("place-preview-conhecer-mais"));
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 4 de 9/i);
+    expect(screen.getByTestId("place-details-route-button")).toBeInTheDocument();
 
     expect(setItemSpy).not.toHaveBeenCalled();
   });

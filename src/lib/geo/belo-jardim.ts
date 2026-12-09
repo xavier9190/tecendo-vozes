@@ -6,7 +6,7 @@ export const BELO_JARDIM_CENTER: LngLat = [-36.424, -8.3358];
 
 export const MIN_ZOOM = 11;
 export const MAX_ZOOM = 18;
-export const DEFAULT_ZOOM = 13;
+export const DEFAULT_ZOOM = 14.5;
 
 /**
  * Closed polygon ring ([lng, lat]) delineating the municipality of Belo Jardim – PE,

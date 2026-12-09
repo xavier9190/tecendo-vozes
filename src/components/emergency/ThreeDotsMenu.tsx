@@ -77,6 +77,7 @@ function ThreeDotsMenuDialog({
         role="dialog"
         aria-modal="true"
         aria-label="Menu de informações e denúncia"
+        data-testid="three-dots-menu-dialog"
         className={dialogSizeClass}
       >
         {activeView === "menu" ? (
@@ -414,19 +415,19 @@ function ThreeDotsMenuDialog({
                 </section>
               </div>
 
-              {/* Pessoas do Projeto (estilo elenco de filme) */}
+              {/* Bolsistas (estilo elenco de filme) */}
               <section
                 data-testid="about-team-cast"
-                aria-label="Pessoas do projeto"
+                aria-label="Bolsistas"
                 className="space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-lg font-extrabold tracking-tight text-tv-purple-deep sm:text-xl">
-                    Pessoas do Projeto
+                    Bolsistas
                   </h3>
                   <button
                     type="button"
-                    aria-label="Avançar lista de pessoas do projeto"
+                    aria-label="Avançar lista de bolsistas"
                     onClick={() => {
                       teamCastScrollRef.current?.scrollBy({
                         left: 260,
@@ -443,7 +444,9 @@ function ThreeDotsMenuDialog({
                   ref={teamCastScrollRef}
                   className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2"
                 >
-                  {PROJECT_TEAM_MEMBERS.map((member) => (
+                  {PROJECT_TEAM_MEMBERS.filter(
+                    (member) => member.papel === "Bolsista",
+                  ).map((member) => (
                     <article
                       key={member.id}
                       data-testid="about-team-cast-card"
