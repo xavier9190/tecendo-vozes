@@ -1,6 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
+import { BookOpen } from "lucide-react";
 import {
   addProtocol,
   Map as MapLibreMap,
@@ -552,9 +553,10 @@ export function BeloJardimMap({
           type="button"
           data-testid="maria-da-penha-button"
           onClick={onOpenMariaDaPenha}
-          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center rounded-full border-2 border-tv-purple-deep bg-tv-purple-deep px-3.5 py-2 text-xs font-bold text-tv-cream-mint shadow-md transition-colors hover:bg-tv-purple-dark"
+          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-2 rounded-full border-2 border-tv-purple-deep bg-tv-purple-deep px-3.5 py-2 text-xs font-bold text-tv-cream-mint shadow-md transition-colors hover:bg-tv-purple-dark"
         >
-          Maria da Penha
+          <BookOpen className="h-4 w-4 shrink-0 text-tv-amber" aria-hidden="true" />
+          <span>Maria da Penha</span>
         </button>
       </div>
 

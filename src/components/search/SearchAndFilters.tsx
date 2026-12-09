@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Search, Shield, X } from "lucide-react";
 import { useId } from "react";
 import { CATEGORIES, type CategoryId } from "@/lib/theme/categories";
 
@@ -65,9 +65,10 @@ export function SearchAndFilters({
           type="button"
           data-testid="self-defense-button"
           onClick={onOpenSelfDefense}
-          className="pointer-events-auto mb-1.5 inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-tv-purple-deep bg-tv-purple-deep px-3.5 py-1.5 text-xs font-bold text-tv-cream-mint shadow-md transition-colors hover:bg-tv-purple-dark"
+          className="pointer-events-auto mb-1.5 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-tv-purple-deep bg-tv-purple-deep px-3.5 py-1.5 text-xs font-bold text-tv-cream-mint shadow-md transition-colors hover:bg-tv-purple-dark"
         >
-          Defesa Pessoal
+          <Shield className="h-4 w-4 shrink-0 text-tv-amber" aria-hidden="true" />
+          <span>Defesa Pessoal</span>
         </button>
 
         <span

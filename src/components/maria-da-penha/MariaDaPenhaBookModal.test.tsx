@@ -61,4 +61,26 @@ describe("MariaDaPenhaBookModal", () => {
     await user.click(screen.getByRole("button", { name: "Próxima página" }));
     expect(screen.getByTestId("book-page-indicator")).toHaveTextContent("Páginas 3–4 de 10");
   });
+
+  it("forces single-page view on mobile viewports", () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      render(<MariaDaPenhaBookModal isOpen onClose={vi.fn()} />);
+      expect(screen.getByTestId("book-page-indicator")).toHaveTextContent("Página 1 de 10");
+      expect(screen.getAllByRole("img")).toHaveLength(1);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
 });

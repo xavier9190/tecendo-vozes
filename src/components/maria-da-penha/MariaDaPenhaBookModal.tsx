@@ -32,7 +32,25 @@ export function MariaDaPenhaBookModal({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [turnDirection, setTurnDirection] = useState<"next" | "prev">("next");
   const [isSpreadMode, setIsSpreadMode] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return true;
+    }
+    return window.matchMedia("(min-width: 768px)").matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const mediaQuery = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsDesktop(mediaQuery.matches);
+    update();
+    mediaQuery.addEventListener("change", update);
+    return () => mediaQuery.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -41,22 +59,25 @@ export function MariaDaPenhaBookModal({
   useFocusRestore(isOpen, closeButtonRef);
 
   const totalPages = pages.length;
-  const step = isSpreadMode ? 2 : 1;
+  const effectiveSpreadMode = isSpreadMode && isDesktop;
+  const step = effectiveSpreadMode ? 2 : 1;
 
   const goToPrev = useCallback(() => {
+    setTurnDirection("prev");
     setCurrentIndex((prev) => Math.max(0, prev - step));
   }, [step]);
 
   const goToNext = useCallback(() => {
+    setTurnDirection("next");
     setCurrentIndex((prev) => {
       const next = prev + step;
-      if (isSpreadMode) {
+      if (effectiveSpreadMode) {
         const lastSpreadStart = totalPages - (totalPages % 2 === 0 ? 2 : 1);
         return Math.min(lastSpreadStart, next);
       }
       return Math.min(totalPages - 1, next);
     });
-  }, [isSpreadMode, step, totalPages]);
+  }, [effectiveSpreadMode, step, totalPages]);
 
   const handleToggleSpread = () => {
     setIsSpreadMode((prev) => {
@@ -101,10 +122,12 @@ export function MariaDaPenhaBookModal({
   const safeIndex = Math.min(currentIndex, totalPages - 1);
   const leftPage = pages[safeIndex];
   const rightPage =
-    isSpreadMode && safeIndex + 1 < totalPages ? pages[safeIndex + 1] : null;
+    effectiveSpreadMode && safeIndex + 1 < totalPages
+      ? pages[safeIndex + 1]
+      : null;
 
   const isFirst = safeIndex === 0;
-  const isLast = isSpreadMode
+  const isLast = effectiveSpreadMode
     ? safeIndex + 2 >= totalPages
     : safeIndex >= totalPages - 1;
 
@@ -194,9 +217,12 @@ export function MariaDaPenhaBookModal({
 
           {/* Book Cover & Pages */}
           <div
+            key={`${safeIndex}-${effectiveSpreadMode ? "spread" : "single"}`}
             className={`relative flex max-h-full items-stretch justify-center overflow-hidden rounded-xl border-4 border-tv-purple-deep bg-tv-cream-mint p-1.5 shadow-[0_14px_34px_rgba(45,27,78,0.28)] sm:rounded-2xl sm:p-2.5 ${
-              rightPage ? "gap-1 sm:gap-2" : ""
-            }`}
+              turnDirection === "prev"
+                ? "animate-tv-page-prev"
+                : "animate-tv-page-next"
+            } ${rightPage ? "gap-1 sm:gap-2" : ""}`}
           >
             {/* Left / Single Page */}
             <div className="relative flex items-center justify-center overflow-hidden rounded-lg border border-tv-lavender/80 bg-white shadow-inner">
@@ -253,9 +279,13 @@ export function MariaDaPenhaBookModal({
               <button
                 key={page.pageNumber}
                 type="button"
-                onClick={() =>
-                  setCurrentIndex(isSpreadMode ? index - (index % 2) : index)
-                }
+                onClick={() => {
+                  const targetIndex = effectiveSpreadMode
+                    ? index - (index % 2)
+                    : index;
+                  setTurnDirection(targetIndex < safeIndex ? "prev" : "next");
+                  setCurrentIndex(targetIndex);
+                }}
                 aria-label={`Ir para página ${page.pageNumber}`}
                 aria-current={isCurrent ? "page" : undefined}
                 className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-xs font-extrabold transition-colors ${
