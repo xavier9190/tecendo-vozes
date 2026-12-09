@@ -157,24 +157,93 @@ describe("ThreeDotsMenu", () => {
     expect(within(screen.getByRole("dialog")).getAllByRole("button")).toHaveLength(3);
   });
 
-  it("reveals an 'Em construção' view when clicking 'Faça depoimento' with a >=44px back button", () => {
-    render(<ControlledMenuHarness />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Abrir menu de informações e denúncia" }),
-    );
+  it("reveals the testimony form when clicking 'Faça depoimento', validates and submits to /api/depoimento", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
 
-    fireEvent.click(screen.getByRole("button", { name: /faça depoimento/i }));
+    try {
+      render(<ControlledMenuHarness />);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Abrir menu de informações e denúncia" }),
+      );
 
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(/em construção/i);
-    expect(dialog).toHaveTextContent(/faça depoimento/i);
+      fireEvent.click(screen.getByRole("button", { name: /faça depoimento/i }));
 
-    const backBtn = within(dialog).getByRole("button", { name: /voltar/i });
-    expect(backBtn.className).toContain("min-h-11");
-    expect(backBtn.className).toContain("min-w-11");
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveTextContent(/faça depoimento/i);
+      expect(
+        within(dialog).getByLabelText(/seu depoimento/i),
+      ).toBeInTheDocument();
 
-    fireEvent.click(backBtn);
-    expect(within(screen.getByRole("dialog")).getAllByRole("button")).toHaveLength(3);
+      const backBtn = within(dialog).getByRole("button", { name: /voltar/i });
+      expect(backBtn.className).toContain("min-h-11");
+      expect(backBtn.className).toContain("min-w-11");
+
+      // Short message triggers client-side validation error
+      fireEvent.change(within(dialog).getByLabelText(/seu depoimento/i), {
+        target: { value: "Oi" },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: /enviar depoimento/i }),
+      );
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        /pelo menos 10 caracteres/i,
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      // Invalid email triggers client-side validation error
+      fireEvent.change(within(dialog).getByLabelText(/e-mail \(opcional\)/i), {
+        target: { value: "email-invalido" },
+      });
+      fireEvent.change(within(dialog).getByLabelText(/seu depoimento/i), {
+        target: {
+          value: "Esse mapa me ajudou muito a encontrar apoio em Belo Jardim.",
+        },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: /enviar depoimento/i }),
+      );
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        /e-mail válido/i,
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      // Toggle anonymous hides name and email fields
+      fireEvent.click(
+        within(dialog).getByLabelText(/enviar de forma anônima/i),
+      );
+      expect(
+        within(dialog).queryByLabelText(/nome ou apelido/i),
+      ).not.toBeInTheDocument();
+      expect(
+        within(dialog).queryByLabelText(/e-mail \(opcional\)/i),
+      ).not.toBeInTheDocument();
+
+      // Valid message submits and shows success state
+      fireEvent.change(within(dialog).getByLabelText(/seu depoimento/i), {
+        target: {
+          value: "Esse mapa me ajudou muito a encontrar apoio em Belo Jardim.",
+        },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: /enviar depoimento/i }),
+      );
+
+      const successBox = await within(dialog).findByTestId("testimony-success");
+      expect(successBox).toHaveTextContent(/depoimento enviado com sucesso/i);
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/depoimento",
+        expect.objectContaining({ method: "POST" }),
+      );
+
+      fireEvent.click(backBtn);
+      expect(within(screen.getByRole("dialog")).getAllByRole("button")).toHaveLength(3);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("reveals 'Denuncie' emergency channels, tel: links, WhatsApp 180, and disclaimer", () => {

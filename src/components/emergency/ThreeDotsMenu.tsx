@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { UnderConstructionContent } from "@/components/common/UnderConstructionModal";
+import { TestimonyFormView } from "./TestimonyFormView";
 import { useFocusRestore } from "@/lib/hooks/useFocusRestore";
 import { PROJECT_INFO } from "@/lib/project-info";
 import { PROJECT_TEAM_MEMBERS } from "@/lib/project-team";
@@ -519,11 +519,9 @@ function ThreeDotsMenuDialog({
         ) : null}
 
         {activeView === "testimony" ? (
-          <UnderConstructionContent
-            title="Faça depoimento"
-            description="O espaço para envio de depoimentos e histórias de mulheres de Belo Jardim está em construção e será disponibilizado em breve."
+          <TestimonyFormView
+            onBack={() => setActiveView("menu")}
             onClose={onClose}
-            onAction={() => setActiveView("menu")}
           />
         ) : null}
 
