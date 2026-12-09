@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Local } from "@/lib/data/schema";
 import { CATEGORIES, type CategoryId } from "@/lib/theme/categories";
 import { SearchAndFilters } from "./SearchAndFilters";
 
@@ -81,29 +82,54 @@ describe("SearchAndFilters", () => {
     expect(onToggleCategory).toHaveBeenCalledWith("protecao-apoio");
   });
 
-  it("renders the 'Defesa Pessoal' pill button before the category filters and invokes onOpenSelfDefense", () => {
-    const onOpenSelfDefense = vi.fn();
-    render(
+  it("renders matching suggestions below the search bar when query is non-empty and calls onSelectSuggestion", () => {
+    const samplePlace: Local = {
+      id: "ubs-centro",
+      nome: "UBS Centro — Saúde da Mulher",
+      categoria: "saude",
+      descricaoCurta: "Atendimento integral à saúde da mulher.",
+      distrito: "Sede",
+      endereco: "Rua Principal, 100",
+      coordinates: [-36.424, -8.3358],
+    };
+    const onSelectSuggestion = vi.fn();
+
+    const { rerender } = render(
       <SearchAndFilters
-        query=""
+        query="UBS"
         onQueryChange={vi.fn()}
         selectedCategories={new Set<CategoryId>()}
         onToggleCategory={vi.fn()}
-        onOpenSelfDefense={onOpenSelfDefense}
+        suggestions={[samplePlace]}
+        onSelectSuggestion={onSelectSuggestion}
       />,
     );
 
-    const button = screen.getByRole("button", { name: "Defesa Pessoal" });
-    expect(button).toBeInTheDocument();
-    expect(button.className).toContain("min-h-11");
-    expect(button.className).toContain("rounded-full");
-    expect(button.className).toContain("bg-tv-purple-deep");
-    expect(button.className).toContain("text-tv-cream-mint");
+    const dropdown = screen.getByTestId("search-suggestions-dropdown");
+    expect(dropdown).toBeInTheDocument();
 
-    fireEvent.click(button);
-    expect(onOpenSelfDefense).toHaveBeenCalledTimes(1);
+    const suggestionBtn = within(dropdown).getByRole("button", {
+      name: /UBS Centro — Saúde da Mulher/i,
+    });
+    fireEvent.click(suggestionBtn);
 
-    const filterGroup = screen.getByRole("group", { name: /filtrar por categoria/i });
-    expect(within(filterGroup).queryByRole("button", { name: "Defesa Pessoal" })).not.toBeInTheDocument();
+    expect(onSelectSuggestion).toHaveBeenCalledWith(samplePlace);
+    expect(screen.queryByTestId("search-suggestions-dropdown")).not.toBeInTheDocument();
+
+    rerender(
+      <SearchAndFilters
+        query="Inexistente"
+        onQueryChange={vi.fn()}
+        selectedCategories={new Set<CategoryId>()}
+        onToggleCategory={vi.fn()}
+        suggestions={[]}
+        onSelectSuggestion={onSelectSuggestion}
+      />,
+    );
+
+    fireEvent.focus(screen.getByRole("searchbox", { name: /buscar locais por nome/i }));
+    expect(screen.getByTestId("search-suggestions-dropdown")).toHaveTextContent(
+      /nenhum local encontrado para/i,
+    );
   });
 });

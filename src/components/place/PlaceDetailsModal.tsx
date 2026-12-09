@@ -551,6 +551,7 @@ export function PlaceDetailsModal({
                     href={directionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-testid="place-details-route-button"
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-tv-purple-deep px-5 py-2.5 text-sm font-bold text-tv-cream-mint shadow-xs transition-colors hover:bg-tv-purple-dark"
                   >
                     <Navigation

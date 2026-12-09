@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Compass, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Compass, Pointer, Sparkles, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useFocusRestore } from "@/lib/hooks/useFocusRestore";
 
@@ -14,6 +14,8 @@ export interface OnboardingStep {
   targetSelectors: readonly string[];
   fallbackCenterWindow?: boolean;
   interactiveMarker?: boolean;
+  showClickHand?: boolean;
+  clickHandSelector?: string;
 }
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
@@ -35,18 +37,31 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     ],
     fallbackCenterWindow: true,
     interactiveMarker: true,
+    showClickHand: true,
   },
   {
     id: "preview",
     title: "3. Ouvindo e conhecendo cada espaço",
-    text: "Viu como é simples? Ao clicar em um local, abre este painel com o resumo, endereço e horário. Tocando em “Conhecer mais”, você acessa vídeo, fotos, contatos e a rota no Google Maps.",
+    text: "Ao clicar em um local, abre este painel com resumo, endereço e horário. Clique em “Conhecer mais” para abrir os detalhes completos do espaço!",
     anchor: "bottom-right",
-    targetSelectors: ['[data-testid="place-preview-panel"]'],
+    targetSelectors: [
+      '[data-testid="place-preview-conhecer-mais"]',
+      '[data-testid="place-preview-panel"]',
+    ],
+    showClickHand: true,
+    clickHandSelector: '[data-testid="place-preview-conhecer-mais"]',
+  },
+  {
+    id: "details-route",
+    title: "4. Detalhes completos e rota",
+    text: "Aqui dentro você encontra vídeo, galeria de fotos, história e contatos. E tocando em “Como chegar”, o mapa abre a rota direta no Google Maps até o local.",
+    anchor: "bottom-left",
+    targetSelectors: ['[data-testid="place-details-route-button"]'],
   },
   {
     id: "search-filters",
-    title: "4. Buscando exatamente o que precisa",
-    text: "Lá em cima você pode digitar o nome de um espaço ou filtrar por categoria. E fique tranquila: nenhuma busca fica salva no seu aparelho.",
+    title: "5. Buscando exatamente o que precisa",
+    text: "Lá em cima você pode digitar o nome de um espaço — os resultados aparecem logo abaixo da barra para ir direto ao local — ou filtrar por categoria. E fique tranquila: nenhuma busca fica salva no seu aparelho.",
     anchor: "top-center",
     targetSelectors: [
       '[data-testid="search-bar-row"]',
@@ -54,25 +69,32 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     ],
   },
   {
-    id: "care-shortcuts",
-    title: "5. Atalhos de cuidado e direitos",
-    text: "No topo e no canto direito ficam os botões de Defesa Pessoal e Maria da Penha, que estamos preparando com carinho para reunir orientações de proteção e autodefesa.",
+    id: "self-defense",
+    title: "6. Atalho de Defesa Pessoal",
+    text: "No canto superior direito fica o botão de Defesa Pessoal. Estamos preparando esse espaço com carinho para reunir em breve materiais e orientações de autoproteção.",
     anchor: "top-right",
-    targetSelectors: [
-      '[data-testid="self-defense-button"]',
-      '[data-testid="maria-da-penha-button"]',
-    ],
+    targetSelectors: ['[data-testid="self-defense-button"]'],
+  },
+  {
+    id: "maria-da-penha",
+    title: "7. Cartilha Lei Maria da Penha",
+    text: "Ao lado fica o botão Maria da Penha: clicando nele, você abre uma cartilha ilustrada em formato de livro para ler página por página sobre direitos e medidas protetivas.",
+    anchor: "top-right",
+    targetSelectors: ['[data-testid="maria-da-penha-button"]'],
   },
   {
     id: "three-dots",
-    title: "6. Rede viva, histórias e denúncia",
-    text: "Nos três pontinhos do canto inferior direito você encontra nossa história em “Sobre nós”, o espaço “Faça depoimento”, os canais de emergência em “Denuncie” (180, 190, 192) e a opção de rever este tour.",
-    anchor: "bottom-right",
-    targetSelectors: ['[data-testid="three-dots-trigger"]'],
+    title: "8. Sobre nós, depoimento, denúncia e tour",
+    text: "Nos três pontinhos você encontra a aba “Sobre nós” com a história do projeto, o espaço “Faça depoimento”, os canais de emergência em “Denuncie” (180, 190, 192) e “Rever tour” caso queira ver este guia novamente.",
+    anchor: "bottom-left",
+    targetSelectors: [
+      '[data-testid="three-dots-menu-dialog"]',
+      '[data-testid="three-dots-trigger"]',
+    ],
   },
   {
     id: "farewell",
-    title: "7. Agora o mapa é todo seu!",
+    title: "9. Agora o mapa é todo seu!",
     text: "Prontinho! Você já conhece tudo por aqui. Explore os pontos, compartilhe com quem precisa e ajude a tecer essas vozes em Belo Jardim.",
     anchor: "center",
     targetSelectors: [],
@@ -241,6 +263,7 @@ export function OnboardingTour({
   const tourTitleId = useId();
   const startTourButtonRef = useRef<HTMLButtonElement | null>(null);
   const [spotlightRect, setSpotlightRect] = useState<SpotlightRect | null>(null);
+  const [clickHandRect, setClickHandRect] = useState<SpotlightRect | null>(null);
 
   useFocusRestore(phase === "welcome", startTourButtonRef);
 
@@ -254,6 +277,22 @@ export function OnboardingTour({
 
     const updateRect = () => {
       setSpotlightRect(measureStepSpotlight(currentStep));
+      if (currentStep.clickHandSelector && typeof document !== "undefined") {
+        const handEl = document.querySelector(currentStep.clickHandSelector);
+        const rect = handEl?.getBoundingClientRect();
+        if (rect && rect.width > 0 && rect.height > 0) {
+          setClickHandRect({
+            top: rect.top,
+            left: rect.left,
+            width: rect.width,
+            height: rect.height,
+            vw: window.innerWidth,
+            vh: window.innerHeight,
+          });
+          return;
+        }
+      }
+      setClickHandRect(null);
     };
 
     const rafId = window.requestAnimationFrame(updateRect);
@@ -367,7 +406,7 @@ export function OnboardingTour({
           <div
             data-testid="onboarding-spotlight-ring"
             aria-hidden="true"
-            className="pointer-events-none fixed z-40 border-2 border-tv-amber shadow-[0_0_0_2px_rgba(62,27,69,0.45)] transition-all duration-300"
+            className="pointer-events-none fixed z-[65] border-2 border-tv-amber shadow-[0_0_0_2px_rgba(62,27,69,0.45)] transition-all duration-300"
             style={{
               top: `${activeRect.top}px`,
               left: `${activeRect.left}px`,
@@ -376,6 +415,30 @@ export function OnboardingTour({
               borderRadius: `${cutoutMask.borderRadius}px`,
             }}
           />
+          {currentStep.showClickHand ? (() => {
+            const targetHandRect = clickHandRect ?? activeRect;
+            return (
+              <div
+                data-testid="onboarding-click-hand"
+                aria-hidden="true"
+                className="pointer-events-none fixed z-[66] -translate-x-1/2 -translate-y-1/4"
+                style={{
+                  top: `${Math.min(
+                    (typeof window !== "undefined" ? window.innerHeight : 768) - 28,
+                    targetHandRect.top + targetHandRect.height * 0.65,
+                  )}px`,
+                  left: `${Math.min(
+                    (typeof window !== "undefined" ? window.innerWidth : 1024) - 28,
+                    targetHandRect.left + targetHandRect.width * 0.58,
+                  )}px`,
+                }}
+              >
+                <span className="animate-tv-hand-tap inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-tv-purple-deep bg-tv-cream-mint text-tv-coral shadow-lg">
+                  <Pointer className="h-5 w-5" aria-hidden="true" />
+                </span>
+              </div>
+            );
+          })() : null}
         </>
       ) : (
         <div
@@ -388,7 +451,7 @@ export function OnboardingTour({
       <div
         data-testid="onboarding-tour-layer"
         data-placement={placement}
-        className={`pointer-events-none fixed inset-0 z-50 flex ${mobileClass} ${DESKTOP_ANCHOR_CLASSES[currentStep.anchor]}`}
+        className={`pointer-events-none fixed inset-0 z-[70] flex ${mobileClass} ${DESKTOP_ANCHOR_CLASSES[currentStep.anchor]}`}
       >
         <div
           role="dialog"

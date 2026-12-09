@@ -183,7 +183,7 @@ describe("OnboardingTour", () => {
       });
 
       const layer = screen.getByTestId("onboarding-tour-layer");
-      expect(layer.className).toContain("z-50");
+      expect(layer.className).toContain("z-[70]");
       expect(layer).toHaveAttribute("data-placement", "top");
       expect(layer.className).toContain("items-start");
 
@@ -207,7 +207,7 @@ describe("OnboardingTour", () => {
         rerender(
           <OnboardingTour
             phase="tour"
-            stepIndex={3}
+            stepIndex={4}
             onStartTour={vi.fn()}
             onSkip={vi.fn()}
             onNextStep={vi.fn()}
@@ -223,6 +223,24 @@ describe("OnboardingTour", () => {
           );
         });
         expect(screen.getByTestId("onboarding-tour-layer").className).toContain("items-end");
+        expect(screen.queryByTestId("onboarding-click-hand")).not.toBeInTheDocument();
+
+        // Step 2 (markers) shows the pointing click hand
+        rerender(
+          <OnboardingTour
+            phase="tour"
+            stepIndex={1}
+            onStartTour={vi.fn()}
+            onSkip={vi.fn()}
+            onNextStep={vi.fn()}
+            onPrevStep={vi.fn()}
+            onFinish={vi.fn()}
+          />,
+        );
+
+        await waitFor(() => {
+          expect(screen.getByTestId("onboarding-click-hand")).toBeInTheDocument();
+        });
       } finally {
         searchEl.remove();
       }

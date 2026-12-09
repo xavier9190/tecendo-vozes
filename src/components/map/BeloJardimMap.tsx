@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Shield } from "lucide-react";
 import {
   addProtocol,
   Map as MapLibreMap,
@@ -46,6 +46,7 @@ export interface BeloJardimMapProps {
   onSelectPlace: (place: Local) => void;
   onViewportChange?: (viewport: MapViewport) => void;
   onMapError?: (error: Error) => void;
+  onOpenSelfDefense?: () => void;
   onOpenMariaDaPenha?: () => void;
   cameraTarget?: { center: LngLat; zoom: number; key: number } | null;
   className?: string;
@@ -140,6 +141,7 @@ export function BeloJardimMap({
   onSelectPlace,
   onViewportChange,
   onMapError,
+  onOpenSelfDefense,
   onOpenMariaDaPenha,
   cameraTarget = null,
   className = "",
@@ -256,8 +258,8 @@ export function BeloJardimMap({
           type: "geojson",
           data: geojson as unknown as GeoJSONSourceSpecification["data"],
           cluster: true,
-          clusterMaxZoom: 14,
-          clusterRadius: 48,
+          clusterMaxZoom: 13,
+          clusterRadius: 24,
         });
       }
 
@@ -547,8 +549,17 @@ export function BeloJardimMap({
         className="h-full w-full"
       />
 
-      {/* Map quick action — below mobile SearchAndFilters and top-right on desktop */}
-      <div className="pointer-events-none absolute top-32 right-3 z-20 flex flex-col items-end gap-2 md:top-4 md:right-4">
+      {/* Map quick actions — below mobile SearchAndFilters and top-right on desktop */}
+      <div className="pointer-events-none absolute top-32 right-3 z-20 flex flex-row flex-wrap items-center justify-end gap-2 md:top-4 md:right-4">
+        <button
+          type="button"
+          data-testid="self-defense-button"
+          onClick={onOpenSelfDefense}
+          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-2 rounded-full border-2 border-tv-purple-deep bg-tv-purple-deep px-3.5 py-2 text-xs font-bold text-tv-cream-mint shadow-md transition-colors hover:bg-tv-purple-dark"
+        >
+          <Shield className="h-4 w-4 shrink-0 text-tv-amber" aria-hidden="true" />
+          <span>Defesa Pessoal</span>
+        </button>
         <button
           type="button"
           data-testid="maria-da-penha-button"

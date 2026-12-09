@@ -137,9 +137,9 @@ describe("ThreeDotsMenu", () => {
     expect(logoStrip).toHaveTextContent(/régua de logos/i);
 
     const castCards = within(teamCast).getAllByTestId("about-team-cast-card");
-    expect(castCards).toHaveLength(14);
+    expect(castCards).toHaveLength(10);
     const castScrollBtn = within(teamCast).getByRole("button", {
-      name: /avançar lista de pessoas do projeto/i,
+      name: /avançar lista de bolsistas/i,
     });
     expect(castScrollBtn.className).toContain("min-h-11");
     expect(castScrollBtn.className).toContain("min-w-11");
