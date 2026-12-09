@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { BookOpen, Shield } from "lucide-react";
+import { BookOpen, Info, Shield } from "lucide-react";
 import {
   addProtocol,
   Map as MapLibreMap,
@@ -159,6 +159,7 @@ export function BeloJardimMap({
   const layerListenersAttachedRef = useRef(false);
 
   const [statusMessage, setStatusMessage] = useState<string>("");
+  const [isAttributionOpen, setIsAttributionOpen] = useState<boolean>(false);
 
   useEffect(() => {
     placesRef.current = places;
@@ -584,16 +585,27 @@ export function BeloJardimMap({
         {statusMessage}
       </div>
 
-      {/* Required OpenStreetMap attribution */}
-      <div className="pointer-events-auto absolute bottom-2 left-1/2 z-10 -translate-x-1/2 rounded-full border border-tv-lavender bg-tv-cream-mint/90 px-2.5 py-0.5 text-[0.6875rem] font-medium text-tv-purple-deep shadow-xs">
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline decoration-tv-purple-dark/60 hover:text-tv-coral"
+      {/* Required OpenStreetMap attribution (compact toggle) */}
+      <div className="pointer-events-auto absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-tv-lavender bg-tv-cream-mint/90 p-1 text-[0.6875rem] font-medium text-tv-purple-deep shadow-xs">
+        <button
+          type="button"
+          onClick={() => setIsAttributionOpen((prev) => !prev)}
+          aria-expanded={isAttributionOpen}
+          aria-label="Créditos do mapa"
+          className="inline-flex h-6 w-6 items-center justify-center rounded-full text-tv-purple-deep transition-colors hover:bg-tv-cream-butter"
         >
-          © OpenStreetMap contributors
-        </a>
+          <Info className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        {isAttributionOpen ? (
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pr-2 underline decoration-tv-purple-dark/60 hover:text-tv-coral"
+          >
+            © OpenStreetMap contributors
+          </a>
+        ) : null}
       </div>
     </div>
   );

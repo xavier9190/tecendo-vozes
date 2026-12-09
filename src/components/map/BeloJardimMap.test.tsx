@@ -271,6 +271,8 @@ describe("BeloJardimMap", () => {
     ]);
     expect(map.options.attributionControl).toBe(false);
 
+    expect(screen.queryByText(/© OpenStreetMap contributors/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /créditos do mapa/i }));
     expect(screen.getByText(/© OpenStreetMap contributors/i)).toBeInTheDocument();
   });
 
