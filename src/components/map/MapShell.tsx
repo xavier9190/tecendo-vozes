@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { UnderConstructionModal } from "@/components/common/UnderConstructionModal";
 import { MapOfflineFallback } from "@/components/emergency/MapOfflineFallback";
 import { ThreeDotsMenu } from "@/components/emergency/ThreeDotsMenu";
+import { MariaDaPenhaBookModal } from "@/components/maria-da-penha/MariaDaPenhaBookModal";
 import {
   ONBOARDING_STEPS,
   OnboardingTour,
@@ -60,11 +61,6 @@ const UNDER_CONSTRUCTION_TOPICS = {
     description:
       "Os materiais educativos e orientações da Oficina de Defesa Pessoal estão em construção e estarão disponíveis aqui em breve.",
   },
-  "maria-da-penha": {
-    title: "Maria da Penha",
-    description:
-      "Os conteúdos informativos sobre a Lei Maria da Penha, direitos e rede de proteção estão em construção e estarão disponíveis aqui em breve.",
-  },
 } as const;
 
 type UnderConstructionTopic = keyof typeof UNDER_CONSTRUCTION_TOPICS;
@@ -83,6 +79,7 @@ export function MapShell({
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [underConstructionTopic, setUnderConstructionTopic] =
     useState<UnderConstructionTopic | null>(null);
+  const [isMariaDaPenhaOpen, setIsMariaDaPenhaOpen] = useState<boolean>(false);
   const [onboardingPhase, setOnboardingPhase] = useState<OnboardingPhase>("closed");
   const [tourStepIndex, setTourStepIndex] = useState<number>(0);
   const [cameraTarget, setCameraTarget] = useState<{
@@ -163,6 +160,7 @@ export function MapShell({
     void markOnboardingSeenInCache();
     setIsMenuOpen(false);
     setUnderConstructionTopic(null);
+    setIsMariaDaPenhaOpen(false);
     setOnboardingPhase("tour");
     applyTourStep(0);
   }, [applyTourStep]);
@@ -217,6 +215,11 @@ export function MapShell({
         setDetailsPlaceId(null);
         return;
       }
+      if (isMariaDaPenhaOpen) {
+        event.preventDefault();
+        setIsMariaDaPenhaOpen(false);
+        return;
+      }
       if (underConstructionTopic) {
         event.preventDefault();
         setUnderConstructionTopic(null);
@@ -242,6 +245,7 @@ export function MapShell({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     isDetailsOpen,
+    isMariaDaPenhaOpen,
     underConstructionTopic,
     onboardingPhase,
     handleCloseOnboarding,
@@ -310,7 +314,7 @@ export function MapShell({
           onSelectPlace={handleMapSelectPlace}
           onViewportChange={setViewport}
           onMapError={(error) => setMapError(error.message)}
-          onOpenMariaDaPenha={() => setUnderConstructionTopic("maria-da-penha")}
+          onOpenMariaDaPenha={() => setIsMariaDaPenhaOpen(true)}
           cameraTarget={cameraTarget}
         />
       </div>
@@ -345,6 +349,12 @@ export function MapShell({
           handleEscape={false}
         />
       ) : null}
+
+      <MariaDaPenhaBookModal
+        isOpen={isMariaDaPenhaOpen}
+        onClose={() => setIsMariaDaPenhaOpen(false)}
+        handleEscape={false}
+      />
 
       <UnderConstructionModal
         isOpen={Boolean(activeTopic)}

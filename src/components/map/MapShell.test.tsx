@@ -453,19 +453,19 @@ describe("MapShell search and category filters", () => {
     expect(screen.queryByTestId("under-construction-dialog")).not.toBeInTheDocument();
   });
 
-  it("opens an 'Em construção' modal when clicking 'Maria da Penha' and closes on Escape", async () => {
+  it("opens the Maria da Penha book modal when clicking 'Maria da Penha' and closes on Escape", async () => {
     const user = userEvent.setup();
     render(<MapShell places={MULTI_PLACES} />);
 
     await user.click(screen.getByRole("button", { name: "Maria da Penha" }));
 
-    const dialog = screen.getByTestId("under-construction-dialog");
+    const dialog = screen.getByTestId("maria-da-penha-book-dialog");
     expect(dialog).toBeInTheDocument();
-    expect(dialog).toHaveTextContent(/em construção/i);
-    expect(dialog).toHaveTextContent(/maria da penha/i);
+    expect(dialog).toHaveTextContent(/cartilha lei maria da penha/i);
+    expect(screen.getByTestId("book-page-indicator")).toHaveTextContent("Página 1 de 10");
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByTestId("under-construction-dialog")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("maria-da-penha-book-dialog")).not.toBeInTheDocument();
   });
 
   it("shows welcome dialog when initialShowWelcome is true, supports skipping, restarting via 'Rever tour', and advancing on marker click without writing client storage", async () => {

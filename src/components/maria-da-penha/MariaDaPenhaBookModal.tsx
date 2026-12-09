@@ -1,0 +1,275 @@
+"use client";
+
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  FileText,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  MARIA_DA_PENHA_PAGES,
+  type MariaDaPenhaPage,
+} from "@/lib/data/maria-da-penha-book";
+import { useFocusRestore } from "@/lib/hooks/useFocusRestore";
+
+export interface MariaDaPenhaBookModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  pages?: readonly MariaDaPenhaPage[];
+  handleEscape?: boolean;
+}
+
+export function MariaDaPenhaBookModal({
+  isOpen,
+  onClose,
+  pages = MARIA_DA_PENHA_PAGES,
+  handleEscape = true,
+}: MariaDaPenhaBookModalProps) {
+  const titleId = useId();
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isSpreadMode, setIsSpreadMode] = useState(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useFocusRestore(isOpen, closeButtonRef);
+
+  const totalPages = pages.length;
+  const step = isSpreadMode ? 2 : 1;
+
+  const goToPrev = useCallback(() => {
+    setCurrentIndex((prev) => Math.max(0, prev - step));
+  }, [step]);
+
+  const goToNext = useCallback(() => {
+    setCurrentIndex((prev) => {
+      const next = prev + step;
+      if (isSpreadMode) {
+        const lastSpreadStart = totalPages - (totalPages % 2 === 0 ? 2 : 1);
+        return Math.min(lastSpreadStart, next);
+      }
+      return Math.min(totalPages - 1, next);
+    });
+  }, [isSpreadMode, step, totalPages]);
+
+  const handleToggleSpread = () => {
+    setIsSpreadMode((prev) => {
+      const next = !prev;
+      if (next) {
+        setCurrentIndex((idx) => idx - (idx % 2));
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && handleEscape) {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        goToPrev();
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        goToNext();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, handleEscape, goToPrev, goToNext]);
+
+  if (!isOpen || totalPages === 0) {
+    return null;
+  }
+
+  const safeIndex = Math.min(currentIndex, totalPages - 1);
+  const leftPage = pages[safeIndex];
+  const rightPage =
+    isSpreadMode && safeIndex + 1 < totalPages ? pages[safeIndex + 1] : null;
+
+  const isFirst = safeIndex === 0;
+  const isLast = isSpreadMode
+    ? safeIndex + 2 >= totalPages
+    : safeIndex >= totalPages - 1;
+
+  const pageLabel = rightPage
+    ? `Páginas ${leftPage.pageNumber}–${rightPage.pageNumber} de ${totalPages}`
+    : `Página ${leftPage.pageNumber} de ${totalPages}`;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      data-testid="maria-da-penha-book-dialog"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-tv-purple-deep/75 p-2 backdrop-blur-xs sm:p-5"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className="flex max-h-[96dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border-2 border-tv-purple-deep bg-tv-cream-warm shadow-2xl">
+        {/* Book Header */}
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-tv-lavender bg-tv-cream-mint px-3 py-2.5 sm:px-5 sm:py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-tv-purple-deep/20 bg-tv-purple-deep text-tv-amber shadow-xs">
+              <BookOpen className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2
+                id={titleId}
+                className="text-base font-extrabold leading-tight text-tv-purple-deep sm:text-lg"
+              >
+                Cartilha Lei Maria da Penha
+              </h2>
+              <p
+                data-testid="book-page-indicator"
+                className="text-xs font-semibold text-tv-purple-dark"
+              >
+                {pageLabel}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleSpread}
+              aria-pressed={isSpreadMode}
+              className="hidden min-h-11 items-center gap-1.5 rounded-xl border border-tv-purple-dark/30 bg-tv-cream-warm px-3 py-2 text-xs font-bold text-tv-purple-deep shadow-xs transition-colors hover:bg-tv-cream-butter md:inline-flex"
+            >
+              {isSpreadMode ? (
+                <>
+                  <FileText className="h-4 w-4 text-tv-coral" aria-hidden="true" />
+                  <span>1 página</span>
+                </>
+              ) : (
+                <>
+                  <Columns2 className="h-4 w-4 text-tv-coral" aria-hidden="true" />
+                  <span>Livro aberto</span>
+                </>
+              )}
+            </button>
+
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar livro Maria da Penha"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-tv-purple-dark/40 bg-tv-cream-warm text-tv-purple-deep shadow-xs transition-colors hover:bg-tv-cream-butter"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+
+        {/* Book Stage */}
+        <div className="relative flex min-h-0 flex-1 items-center justify-center gap-2 overflow-hidden bg-tv-purple-deep/10 p-2 sm:gap-4 sm:p-5">
+          <button
+            type="button"
+            onClick={goToPrev}
+            disabled={isFirst}
+            aria-label="Página anterior"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border-2 border-tv-purple-deep bg-tv-cream-mint text-tv-purple-deep shadow-md transition-colors hover:bg-tv-cream-butter disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+
+          {/* Book Cover & Pages */}
+          <div
+            className={`relative flex max-h-full items-stretch justify-center overflow-hidden rounded-xl border-4 border-tv-purple-deep bg-tv-cream-mint p-1.5 shadow-[0_14px_34px_rgba(45,27,78,0.28)] sm:rounded-2xl sm:p-2.5 ${
+              rightPage ? "gap-1 sm:gap-2" : ""
+            }`}
+          >
+            {/* Left / Single Page */}
+            <div className="relative flex items-center justify-center overflow-hidden rounded-lg border border-tv-lavender/80 bg-white shadow-inner">
+              {!rightPage ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-tv-purple-deep/15 to-transparent"
+                />
+              ) : null}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={leftPage.src}
+                alt={leftPage.alt}
+                className="max-h-[calc(96dvh-12.5rem)] w-auto max-w-full object-contain select-none"
+              />
+            </div>
+
+            {/* Center Spine + Right Page (when spread mode is active) */}
+            {rightPage ? (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="w-1 shrink-0 rounded-full bg-gradient-to-r from-tv-purple-deep/25 via-tv-purple-deep/10 to-tv-purple-deep/25"
+                />
+                <div className="relative flex items-center justify-center overflow-hidden rounded-lg border border-tv-lavender/80 bg-white shadow-inner">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={rightPage.src}
+                    alt={rightPage.alt}
+                    className="max-h-[calc(96dvh-12.5rem)] w-auto max-w-full object-contain select-none"
+                  />
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            onClick={goToNext}
+            disabled={isLast}
+            aria-label="Próxima página"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border-2 border-tv-purple-deep bg-tv-cream-mint text-tv-purple-deep shadow-md transition-colors hover:bg-tv-cream-butter disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Footer Page Selector */}
+        <footer className="flex flex-wrap items-center justify-center gap-1.5 border-t-2 border-tv-lavender bg-tv-cream-mint px-3 py-2.5">
+          {pages.map((page, index) => {
+            const isCurrent =
+              index === safeIndex || (Boolean(rightPage) && index === safeIndex + 1);
+            return (
+              <button
+                key={page.pageNumber}
+                type="button"
+                onClick={() =>
+                  setCurrentIndex(isSpreadMode ? index - (index % 2) : index)
+                }
+                aria-label={`Ir para página ${page.pageNumber}`}
+                aria-current={isCurrent ? "page" : undefined}
+                className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-xs font-extrabold transition-colors ${
+                  isCurrent
+                    ? "border-tv-purple-deep bg-tv-purple-deep text-tv-cream-mint shadow-xs"
+                    : "border-tv-lavender bg-tv-cream-warm text-tv-purple-deep hover:bg-tv-cream-butter"
+                }`}
+              >
+                {page.pageNumber}
+              </button>
+            );
+          })}
+        </footer>
+      </div>
+    </div>
+  );
+}
