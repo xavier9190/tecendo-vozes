@@ -31,8 +31,8 @@ export function MariaDaPenhaBookModal({
   const titleId = useId();
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const preloadedSrcsRef = useRef<Set<string>>(new Set());
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [turnDirection, setTurnDirection] = useState<"next" | "prev">("next");
   const [isSpreadMode, setIsSpreadMode] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -61,14 +61,36 @@ export function MariaDaPenhaBookModal({
   const totalPages = pages.length;
   const effectiveSpreadMode = isSpreadMode && isDesktop;
   const step = effectiveSpreadMode ? 2 : 1;
+  const safeIndex = totalPages > 0 ? Math.min(currentIndex, totalPages - 1) : 0;
+
+  // Preload and decode 3 pages behind and 3 pages ahead to avoid flicker on turn
+  useEffect(() => {
+    if (!isOpen || totalPages === 0 || typeof window === "undefined") {
+      return;
+    }
+
+    const start = Math.max(0, safeIndex - 3);
+    const end = Math.min(totalPages - 1, safeIndex + 3);
+
+    for (let i = start; i <= end; i += 1) {
+      const src = pages[i]?.src;
+      if (!src || preloadedSrcsRef.current.has(src)) {
+        continue;
+      }
+      preloadedSrcsRef.current.add(src);
+      const img = new window.Image();
+      img.src = src;
+      if (typeof img.decode === "function") {
+        void img.decode().catch(() => {});
+      }
+    }
+  }, [isOpen, pages, safeIndex, totalPages]);
 
   const goToPrev = useCallback(() => {
-    setTurnDirection("prev");
     setCurrentIndex((prev) => Math.max(0, prev - step));
   }, [step]);
 
   const goToNext = useCallback(() => {
-    setTurnDirection("next");
     setCurrentIndex((prev) => {
       const next = prev + step;
       if (effectiveSpreadMode) {
@@ -119,7 +141,6 @@ export function MariaDaPenhaBookModal({
     return null;
   }
 
-  const safeIndex = Math.min(currentIndex, totalPages - 1);
   const leftPage = pages[safeIndex];
   const rightPage =
     effectiveSpreadMode && safeIndex + 1 < totalPages
@@ -217,27 +238,39 @@ export function MariaDaPenhaBookModal({
 
           {/* Book Cover & Pages */}
           <div
-            key={`${safeIndex}-${effectiveSpreadMode ? "spread" : "single"}`}
             className={`relative flex max-h-full items-stretch justify-center overflow-hidden rounded-xl border-4 border-tv-purple-deep bg-tv-cream-mint p-1.5 shadow-[0_14px_34px_rgba(45,27,78,0.28)] sm:rounded-2xl sm:p-2.5 ${
-              turnDirection === "prev"
-                ? "animate-tv-page-prev"
-                : "animate-tv-page-next"
-            } ${rightPage ? "gap-1 sm:gap-2" : ""}`}
+              rightPage ? "gap-1 sm:gap-2" : ""
+            }`}
           >
             {/* Left / Single Page */}
             <div className="relative flex items-center justify-center overflow-hidden rounded-lg border border-tv-lavender/80 bg-white shadow-inner">
               {!rightPage ? (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-tv-purple-deep/15 to-transparent"
+                  className="pointer-events-none absolute inset-y-0 left-0 z-20 w-4 bg-gradient-to-r from-tv-purple-deep/15 to-transparent"
                 />
               ) : null}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={leftPage.src}
-                alt={leftPage.alt}
-                className="max-h-[calc(96dvh-12.5rem)] w-auto max-w-full object-contain select-none"
-              />
+              {pages.map((page, index) => {
+                const isActive = index === safeIndex;
+                return (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    key={page.pageNumber}
+                    src={page.src}
+                    alt={isActive ? page.alt : ""}
+                    aria-hidden={isActive ? undefined : true}
+                    loading="eager"
+                    decoding="sync"
+                    className={
+                      isActive
+                        ? "relative z-10 max-h-[calc(96dvh-12.5rem)] w-auto max-w-full translate-x-0 object-contain opacity-100 transition-[opacity,transform] duration-200 ease-out select-none"
+                        : `pointer-events-none absolute inset-0 z-0 h-full w-full object-contain opacity-0 transition-[opacity,transform] duration-200 ease-out select-none ${
+                            index < safeIndex ? "-translate-x-2" : "translate-x-2"
+                          }`
+                    }
+                  />
+                );
+              })}
             </div>
 
             {/* Center Spine + Right Page (when spread mode is active) */}
@@ -248,12 +281,29 @@ export function MariaDaPenhaBookModal({
                   className="w-1 shrink-0 rounded-full bg-gradient-to-r from-tv-purple-deep/25 via-tv-purple-deep/10 to-tv-purple-deep/25"
                 />
                 <div className="relative flex items-center justify-center overflow-hidden rounded-lg border border-tv-lavender/80 bg-white shadow-inner">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={rightPage.src}
-                    alt={rightPage.alt}
-                    className="max-h-[calc(96dvh-12.5rem)] w-auto max-w-full object-contain select-none"
-                  />
+                  {pages.map((page, index) => {
+                    const isActive = index === safeIndex + 1;
+                    return (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        key={page.pageNumber}
+                        src={page.src}
+                        alt={isActive ? page.alt : ""}
+                        aria-hidden={isActive ? undefined : true}
+                        loading="eager"
+                        decoding="sync"
+                        className={
+                          isActive
+                            ? "relative z-10 max-h-[calc(96dvh-12.5rem)] w-auto max-w-full translate-x-0 object-contain opacity-100 transition-[opacity,transform] duration-200 ease-out select-none"
+                            : `pointer-events-none absolute inset-0 z-0 h-full w-full object-contain opacity-0 transition-[opacity,transform] duration-200 ease-out select-none ${
+                                index < safeIndex + 1
+                                  ? "-translate-x-2"
+                                  : "translate-x-2"
+                              }`
+                        }
+                      />
+                    );
+                  })}
                 </div>
               </>
             ) : null}
@@ -283,7 +333,6 @@ export function MariaDaPenhaBookModal({
                   const targetIndex = effectiveSpreadMode
                     ? index - (index % 2)
                     : index;
-                  setTurnDirection(targetIndex < safeIndex ? "prev" : "next");
                   setCurrentIndex(targetIndex);
                 }}
                 aria-label={`Ir para página ${page.pageNumber}`}
