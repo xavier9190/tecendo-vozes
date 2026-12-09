@@ -123,11 +123,13 @@ export function MapShell({
       if (clamped === 0) {
         setDetailsPlaceId(null);
         setIsMenuOpen(false);
+        setIsMariaDaPenhaOpen(false);
         setSelectedPlace(null);
         moveCamera(BELO_JARDIM_CENTER, DEFAULT_ZOOM);
       } else if (clamped === 1) {
         setDetailsPlaceId(null);
         setIsMenuOpen(false);
+        setIsMariaDaPenhaOpen(false);
         setSelectedPlace(null);
         if (featuredPlace) {
           moveCamera(featuredPlace.coordinates, 15.5);
@@ -135,11 +137,13 @@ export function MapShell({
       } else if (clamped === 2) {
         setDetailsPlaceId(null);
         setIsMenuOpen(false);
+        setIsMariaDaPenhaOpen(false);
         if (featuredPlace) {
           setSelectedPlaceState((current) => current ?? featuredPlace);
         }
       } else if (clamped === 3) {
         setIsMenuOpen(false);
+        setIsMariaDaPenhaOpen(false);
         const targetPlace = selectedPlace ?? featuredPlace;
         if (targetPlace) {
           setSelectedPlaceState(targetPlace);
@@ -148,19 +152,33 @@ export function MapShell({
       } else if (clamped === 4) {
         setDetailsPlaceId(null);
         setIsMenuOpen(false);
+        setIsMariaDaPenhaOpen(false);
         setSelectedPlace(null);
         moveCamera(BELO_JARDIM_CENTER, DEFAULT_ZOOM);
       } else if (clamped === 5 || clamped === 6) {
         setDetailsPlaceId(null);
         setIsMenuOpen(false);
+        setIsMariaDaPenhaOpen(false);
         setSelectedPlace(null);
       } else if (clamped === 7) {
         setDetailsPlaceId(null);
+        setIsMenuOpen(false);
         setSelectedPlace(null);
-        setIsMenuOpen(true);
+        setIsMariaDaPenhaOpen(true);
       } else if (clamped === 8) {
         setDetailsPlaceId(null);
         setIsMenuOpen(false);
+        setIsMariaDaPenhaOpen(false);
+        setSelectedPlace(null);
+      } else if (clamped === 9) {
+        setDetailsPlaceId(null);
+        setIsMariaDaPenhaOpen(false);
+        setSelectedPlace(null);
+        setIsMenuOpen(true);
+      } else if (clamped === 10) {
+        setDetailsPlaceId(null);
+        setIsMenuOpen(false);
+        setIsMariaDaPenhaOpen(false);
         setSelectedPlace(null);
       }
     },
@@ -199,6 +217,7 @@ export function MapShell({
     setOnboardingPhase("closed");
     setTourStepIndex(0);
     setIsMenuOpen(false);
+    setIsMariaDaPenhaOpen(false);
     setSelectedPlace(null);
     setDetailsPlaceId(null);
     moveCamera(BELO_JARDIM_CENTER, DEFAULT_ZOOM);
@@ -360,7 +379,12 @@ export function MapShell({
           onViewportChange={setViewport}
           onMapError={(error) => setMapError(error.message)}
           onOpenSelfDefense={() => setIsSelfDefenseOpen(true)}
-          onOpenMariaDaPenha={() => setIsMariaDaPenhaOpen(true)}
+          onOpenMariaDaPenha={() => {
+            setIsMariaDaPenhaOpen(true);
+            if (onboardingPhase === "tour" && tourStepIndex === 6) {
+              setTourStepIndex(7);
+            }
+          }}
           cameraTarget={cameraTarget}
         />
       </div>
@@ -424,7 +448,12 @@ export function MapShell({
           {mapError ? <MapOfflineFallback errorMessage={mapError} /> : null}
           <ThreeDotsMenu
             isOpen={isMenuOpen}
-            onOpenChange={setIsMenuOpen}
+            onOpenChange={(open) => {
+              setIsMenuOpen(open);
+              if (open && onboardingPhase === "tour" && tourStepIndex === 8) {
+                setTourStepIndex(9);
+              }
+            }}
             onRestartTour={handleStartTour}
             hideTriggerOnMobile={Boolean(selectedPlace)}
             handleEscape={false}

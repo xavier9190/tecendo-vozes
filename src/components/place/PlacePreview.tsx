@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronUp, Clock, MapPin, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import type { Local } from "@/lib/data/schema";
 import { useFocusRestore } from "@/lib/hooks/useFocusRestore";
 import { getCategoryToken } from "@/lib/theme/categories";
@@ -26,6 +26,16 @@ export function PlacePreview({
   const panelRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startHeight: number;
+    minHeight: number;
+    maxHeight: number;
+    didDrag: boolean;
+    suppressNextClick: boolean;
+  } | null>(null);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -52,6 +62,84 @@ export function PlacePreview({
   const category = getCategoryToken(place.categoria);
   const CategoryIcon = category.icon;
 
+  const handleExpandPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 && event.pointerType === "mouse") {
+      return;
+    }
+    const vh = typeof window !== "undefined" && window.innerHeight > 0 ? window.innerHeight : 800;
+    const minHeight = Math.max(240, Math.round(vh * 0.48));
+    const maxHeight = vh;
+    const measuredHeight = panelRef.current?.getBoundingClientRect().height ?? 0;
+    const startHeight =
+      measuredHeight > 0 ? measuredHeight : isExpanded ? maxHeight : minHeight;
+
+    dragStateRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startHeight,
+      minHeight,
+      maxHeight,
+      didDrag: false,
+      suppressNextClick: false,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handleExpandPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+    const deltaY = drag.startY - event.clientY;
+    if (!drag.didDrag && Math.abs(deltaY) < 6) {
+      return;
+    }
+    drag.didDrag = true;
+    const nextHeight = Math.min(
+      drag.maxHeight,
+      Math.max(drag.minHeight, drag.startHeight + deltaY),
+    );
+    setDragHeightPx(nextHeight);
+  };
+
+  const finishExpandDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    }
+
+    if (drag.didDrag) {
+      const deltaY = drag.startY - event.clientY;
+      const finalHeight = Math.min(
+        drag.maxHeight,
+        Math.max(drag.minHeight, drag.startHeight + deltaY),
+      );
+      const midpoint = (drag.minHeight + drag.maxHeight) / 2;
+      const nextExpanded = isExpanded
+        ? deltaY > -48 && finalHeight >= midpoint
+        : deltaY >= 48 || finalHeight >= midpoint;
+      setIsExpanded(nextExpanded);
+      dragStateRef.current = {
+        ...drag,
+        suppressNextClick: true,
+      };
+    } else {
+      dragStateRef.current = null;
+    }
+    setDragHeightPx(null);
+  };
+
+  const handleExpandClick = () => {
+    if (dragStateRef.current?.suppressNextClick) {
+      dragStateRef.current = null;
+      return;
+    }
+    setIsExpanded((prev) => !prev);
+  };
+
   return (
     <section
       ref={panelRef}
@@ -59,7 +147,16 @@ export function PlacePreview({
       tabIndex={-1}
       role="region"
       aria-label={`Pré-visualização de ${place.nome}`}
-      className={`animate-tv-place-panel pointer-events-auto flex flex-col border-2 border-tv-purple-deep bg-tv-cream-mint text-tv-purple-deep shadow-2xl focus:outline-none max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:overflow-visible max-md:transition-[height,max-height,border-radius] max-md:duration-350 max-md:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      style={
+        dragHeightPx !== null
+          ? { height: `${dragHeightPx}px`, maxHeight: `${dragHeightPx}px` }
+          : undefined
+      }
+      className={`animate-tv-place-panel pointer-events-auto flex flex-col border-2 border-tv-purple-deep bg-tv-cream-mint text-tv-purple-deep shadow-2xl focus:outline-none max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:overflow-visible ${
+        dragHeightPx !== null
+          ? "max-md:transition-none"
+          : "max-md:transition-[height,max-height,border-radius] max-md:duration-350 max-md:ease-[cubic-bezier(0.22,1,0.36,1)]"
+      } ${
         isExpanded
           ? "max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:rounded-none max-md:border-0"
           : "max-md:h-[48dvh] max-md:max-h-[48dvh] max-md:min-h-[240px] max-md:rounded-t-2xl"
@@ -68,14 +165,18 @@ export function PlacePreview({
       <button
         type="button"
         data-testid="place-preview-expand-toggle"
-        onClick={() => setIsExpanded((prev) => !prev)}
+        onClick={handleExpandClick}
+        onPointerDown={handleExpandPointerDown}
+        onPointerMove={handleExpandPointerMove}
+        onPointerUp={finishExpandDrag}
+        onPointerCancel={finishExpandDrag}
         aria-expanded={isExpanded}
         aria-label={
           isExpanded
             ? "Reduzir pré-visualização"
             : "Expandir pré-visualização para tela cheia"
         }
-        className={`absolute left-1/2 z-20 inline-flex min-h-11 min-w-11 -translate-x-1/2 items-center justify-center rounded-full transition-[top,transform] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden ${
+        className={`absolute left-1/2 z-20 inline-flex min-h-11 min-w-11 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-full active:cursor-grabbing transition-[top,transform] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden ${
           isExpanded ? "top-3 translate-y-0" : "top-0 -translate-y-1/2"
         }`}
       >

@@ -494,24 +494,43 @@ describe("MapShell search and category filters", () => {
     await user.click(screen.getByRole("button", { name: /rever tour/i }));
 
     const tourCard = screen.getByTestId("onboarding-tour-card");
-    expect(tourCard).toHaveTextContent(/passo 1 de 9/i);
+    expect(tourCard).toHaveTextContent(/passo 1 de 11/i);
 
     await user.click(screen.getByRole("button", { name: /próximo/i }));
-    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 2 de 9/i);
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 2 de 11/i);
 
     // Clicking a map marker during Step 2 selects the place and auto-advances to Step 3
     const marker = await screen.findByTestId("map-marker-ubs-centro");
     await user.click(marker);
 
-    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 3 de 9/i);
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 3 de 11/i);
     expect(
       screen.getByRole("region", { name: /pré-visualização de ubs centro/i }),
     ).toBeInTheDocument();
 
     // Clicking "Conhecer mais" during Step 3 opens details and advances to Step 4
     await user.click(screen.getByTestId("place-preview-conhecer-mais"));
-    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 4 de 9/i);
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 4 de 11/i);
     expect(screen.getByTestId("place-details-route-button")).toBeInTheDocument();
+
+    // Advance to Step 8 (Maria da Penha audio) and verify the book modal & audio bar open
+    for (let i = 4; i < 8; i += 1) {
+      await user.click(screen.getByRole("button", { name: /próximo/i }));
+    }
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 8 de 11/i);
+    expect(screen.getByTestId("maria-da-penha-book-dialog")).toBeInTheDocument();
+    expect(screen.getByTestId("maria-da-penha-audio-bar")).toBeInTheDocument();
+
+    // Advancing to Step 9 closes the book modal and highlights the ThreeDots trigger
+    await user.click(screen.getByRole("button", { name: /próximo/i }));
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 9 de 11/i);
+    expect(screen.queryByTestId("maria-da-penha-book-dialog")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("three-dots-menu-dialog")).not.toBeInTheDocument();
+
+    // Clicking the ThreeDots trigger during Step 9 opens the menu and auto-advances to Step 10
+    await user.click(screen.getByTestId("three-dots-trigger"));
+    expect(screen.getByTestId("onboarding-tour-card")).toHaveTextContent(/passo 10 de 11/i);
+    expect(screen.getByTestId("three-dots-menu-dialog")).toBeInTheDocument();
 
     expect(setItemSpy).not.toHaveBeenCalled();
   });
